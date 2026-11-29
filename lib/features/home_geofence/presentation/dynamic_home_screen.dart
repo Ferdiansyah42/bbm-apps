@@ -271,27 +271,28 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
     return Column(
       key: const ValueKey<int>(0),
       children: [
-        // Dual Box Section (SPBN Tujuan <-> Kuota Solar)
-        Stack(
-          alignment: Alignment.center,
+        // Dual Box Section (SPBN Tujuan & Jumlah Diambil)
+        Row(
           children: [
-            Row(
-              children: [
-                // Kotak Kiri: SPBN Tujuan
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: const Color(0xFFE2E8F0),
-                        width: 1,
-                      ),
-                    ),
-                    child: const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            // Kotak Kiri: SPBN Tujuan
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: const Color(0xFFE2E8F0),
+                    width: 1,
+                  ),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
+                        Icon(Icons.location_on_outlined, size: 13, color: Color(0xFF64748B)),
+                        SizedBox(width: 4),
                         Text(
                           'SPBN Tujuan',
                           style: TextStyle(
@@ -300,120 +301,131 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        SizedBox(height: 4),
-                        Text(
-                          'SPBN',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF0F2B48),
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        Text(
-                          'Branta Pesisir',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF334155),
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          'Buka • 06:00 - 18:00',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: Color(0xFF16A34A),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
                       ],
                     ),
-                  ),
-                ),
-
-                const SizedBox(width: 12),
-
-                // Kotak Kanan: Kuota Diambil
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: const Color(0xFFE2E8F0),
-                        width: 1,
+                    SizedBox(height: 6),
+                    Text(
+                      'SPBN',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF0F2B48),
+                        letterSpacing: 0.5,
                       ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        const Text(
-                          'Jumlah Diambil',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF64748B),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '$_selectedLiters L',
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF0F2B48),
-                            letterSpacing: 0.5,
-                          ),
-                        ),
-                        const Text(
-                          'Bio Solar Subsidi',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF334155),
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const Text(
-                          'Jatah Max 30L / Hari',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      'Branta Pesisir',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF334155),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ),
-              ],
-            ),
-
-            // Lingkaran Swap di Tengah
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _selectedLiters = _selectedLiters == 30 ? 45 : 30;
-                });
-              },
-              child: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F2B48),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
+                    SizedBox(height: 4),
+                    Text(
+                      'Buka • 06:00 - 18:00',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Color(0xFF16A34A),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.sync_alt_rounded,
-                  color: Colors.white,
-                  size: 18,
+              ),
+            ),
+
+            const SizedBox(width: 12),
+
+            // Kotak Kanan: Jumlah Diambil (Bisa diklik untuk pilih ukuran jeriken/liter)
+            Expanded(
+              child: InkWell(
+                onTap: () => _showLitersPickerBottomSheet(context),
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: const Color(0xFFE2E8F0),
+                      width: 1,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            'Jumlah Diambil',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF64748B),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          SizedBox(width: 3),
+                          Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 15,
+                            color: Color(0xFF0284C7),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '$_selectedLiters',
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF0F2B48),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          const Text(
+                            'Liter',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F2B48),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Text(
+                        'Bio Solar Subsidi',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF334155),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE0F2FE),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'Pilih Jeriken ▾',
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            color: Color(0xFF0284C7),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1207,6 +1219,173 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
               color: isSelected ? const Color(0xFF0F2B48) : const Color(0xFF64748B),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Modal Bottom Sheet untuk memilih jumlah solar (ukuran jeriken)
+  void _showLitersPickerBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFCBD5E1),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Row(
+                  children: [
+                    Icon(Icons.local_gas_station_rounded, color: Color(0xFF0F2B48), size: 22),
+                    SizedBox(width: 8),
+                    Text(
+                      'Pilih Jumlah Solar (Liter)',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F2B48),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Batas maksimal per hari untuk mesin 10 PK adalah 30 Liter.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                ),
+                const SizedBox(height: 16),
+                _buildLiterOptionTile(
+                  liters: 15,
+                  title: '15 Liter',
+                  subtitle: '1 Jeriken Sedang',
+                  ctx: ctx,
+                ),
+                const SizedBox(height: 10),
+                _buildLiterOptionTile(
+                  liters: 20,
+                  title: '20 Liter',
+                  subtitle: '1 Jeriken Besar',
+                  ctx: ctx,
+                ),
+                const SizedBox(height: 10),
+                _buildLiterOptionTile(
+                  liters: 30,
+                  title: '30 Liter (Jatah Penuh)',
+                  subtitle: '2 Jeriken • Batas Maksimal Harian',
+                  isRecommended: true,
+                  ctx: ctx,
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLiterOptionTile({
+    required int liters,
+    required String title,
+    required String subtitle,
+    required BuildContext ctx,
+    bool isRecommended = false,
+  }) {
+    final isSelected = _selectedLiters == liters;
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _selectedLiters = liters;
+        });
+        Navigator.pop(ctx);
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected ? const Color(0xFF16A34A) : const Color(0xFFE2E8F0),
+            width: isSelected ? 1.8 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              isSelected ? Icons.check_circle_rounded : Icons.radio_button_off_rounded,
+              color: isSelected ? const Color(0xFF16A34A) : const Color(0xFF94A3B8),
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: isSelected ? const Color(0xFF166534) : const Color(0xFF0F2B48),
+                        ),
+                      ),
+                      if (isRecommended) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            'Jatah Penuh',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              color: Color(0xFF16A34A),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '$liters L',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: isSelected ? const Color(0xFF166534) : const Color(0xFF475569),
+              ),
+            ),
+          ],
         ),
       ),
     );
