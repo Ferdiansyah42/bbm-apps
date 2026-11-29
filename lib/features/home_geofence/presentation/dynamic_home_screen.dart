@@ -1,0 +1,1154 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+import '../../../core/constants/app_colors.dart';
+import '../../../core/providers/navigation_provider.dart';
+import '../../../core/repositories/mock_spbn_repository.dart';
+import '../../../core/security/location_security_service.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../../quota_qr/presentation/digital_pass_screen.dart';
+import '../../siantri_solar/models/siantri_models.dart';
+import '../../siantri_solar/providers/siantri_provider.dart';
+
+class DynamicHomeScreen extends ConsumerStatefulWidget {
+  const DynamicHomeScreen({super.key});
+
+  @override
+  ConsumerState<DynamicHomeScreen> createState() => _DynamicHomeScreenState();
+}
+
+class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
+  int _selectedTabSegment = 0; // 0: Ambil Antrean, 1: Cek Kuota, 2: Info SPBN
+  String _selectedSession = 'Pagi (07:00 - 09:00)';
+  int _selectedLiters = 30;
+
+  @override
+  Widget build(BuildContext context) {
+    final authState = ref.watch(authNotifierProvider);
+    final user = authState.currentUser;
+    final fishermanAsync = ref.watch(fishermanProfileProvider);
+    final activeTicket = ref.watch(activeTicketProvider);
+
+    // Data Radar & Deteksi Geofence Otomatis
+    final geofenceState = ref.watch(geofenceSecurityNotifierProvider);
+
+    // Data Ketersediaan Solar & Antrean Realtime
+    final siantriState = ref.watch(siAntriProvider);
+    final stationAsync = ref.watch(spbnStationProvider);
+
+    final displayName = user?.nama ?? fishermanAsync.value?.name ?? "Moh. Syafi'i";
+    final topPadding = MediaQuery.of(context).padding.top;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 120), // Ruang untuk floating navbar
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // ==========================================
+            // 1. HEADER BIRU MARITIM DINAMIS (SEPERTI DI FOTO)
+            // ==========================================
+            Container(
+              padding: EdgeInsets.only(
+                top: topPadding + 16,
+                left: 22,
+                right: 22,
+                bottom: 80, // Ruang untuk overlap kartu putih
+              ),
+              decoration: const BoxDecoration(
+                color: Color(0xFF0F2B48),
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(32),
+                  bottomRight: Radius.circular(32),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Selamat Siang, $displayName',
+                            style: const TextStyle(
+                              color: Color(0xFF93C5FD),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Siap Melaut Hari Ini?',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                      // Tombol Lonceng Notifikasi Glassmorphic
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            const Icon(
+                              Icons.notifications_none_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                            Positioned(
+                              top: 11,
+                              right: 12,
+                              child: Container(
+                                width: 7,
+                                height: 7,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFF59E0B),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+
+            // ==========================================
+            // 2. KARTU FORMULIR UTAMA (OVERLAPPING WHITE CARD)
+            // ==========================================
+            Transform.translate(
+              offset: const Offset(0, -60),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(28),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0F2B48).withValues(alpha: 0.10),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      // Segmented Tab Switcher (Ambil Antrean / Cek Kuota / Info SPBN)
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: Row(
+                          children: [
+                            _buildTabItem(0, 'Ambil Antrean'),
+                            _buildTabItem(1, 'Cek Kuota'),
+                            _buildTabItem(2, 'Info SPBN'),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      // Dual Box Section (SPBN Tujuan <-> Kuota Solar)
+                      Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Row(
+                            children: [
+                              // Kotak Kiri: SPBN Tujuan
+                              Expanded(
+                                child: Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: const Color(0xFFE2E8F0),
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: const Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'SPBN Tujuan',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: Color(0xFF64748B),
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      SizedBox(height: 4),
+                                      Text(
+                                        'SPBN',
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w900,
+                                          color: Color(0xFF0F2B48),
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Branta Pesisir',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF334155),
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Buka • 06:00 - 18:00',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xFF16A34A),
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+
+                              const SizedBox(width: 12),
+
+                              // Kotak Kanan: Kuota Diambil
+                              Expanded(
+                                child: Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: const Color(0xFFE2E8F0),
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      const Text(
+                                        'Kapasitas Kuota',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: Color(0xFF64748B),
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '$_selectedLiters L',
+                                        style: const TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w900,
+                                          color: Color(0xFF0F2B48),
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      const Text(
+                                        'Bio Solar Subsidi',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFF334155),
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const Text(
+                                        'Mesin 10 PK Maksimal',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xFF64748B),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          // Lingkaran Swap di Tengah
+                          GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _selectedLiters = _selectedLiters == 30 ? 45 : 30;
+                              });
+                            },
+                            child: Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0F2B48),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 2.5),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.15),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.sync_alt_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // Baris 1: Tanggal & Sesi Waktu
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildSelectorBox(
+                              icon: Icons.calendar_today_rounded,
+                              label: 'Tanggal Ambil',
+                              value: 'Hari Ini, 28 Nov',
+                              hasDropdown: true,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _buildSelectorBox(
+                              icon: Icons.access_time_rounded,
+                              label: 'Sesi Antrean',
+                              value: _selectedSession,
+                              hasDropdown: true,
+                              onTap: () {
+                                setState(() {
+                                  _selectedSession = _selectedSession.startsWith('Pagi')
+                                      ? 'Siang (13:00 - 15:00)'
+                                      : 'Pagi (07:00 - 09:00)';
+                                });
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      // Baris 2: Kapal & Status Rekomendasi
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildSelectorBox(
+                              icon: Icons.directions_boat_rounded,
+                              label: 'Kapal Nelayan',
+                              value: 'KM Bintang Laut',
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _buildSelectorBox(
+                              icon: Icons.verified_rounded,
+                              label: 'Surat Rekomendasi',
+                              value: 'Aktif DKP 2026',
+                              valueColor: const Color(0xFF16A34A),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      // Tombol Aksi Utama
+                      SizedBox(
+                        height: 52,
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            ref.read(siAntriProvider.notifier).registerQueue(
+                                  fishermanName: displayName,
+                                  recommendationNumber: 'REK-DKP-2026-084',
+                                  engineTier: kBoatEngineTiers[0],
+                                  requestedLiters: _selectedLiters.toDouble(),
+                                );
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Tiket antrean berhasil dibuat! No. #A-014'),
+                                backgroundColor: AppColors.success,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+
+                            ref.read(bottomNavIndexProvider.notifier).setIndex(1);
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0F2B48),
+                            foregroundColor: Colors.white,
+                            elevation: 3,
+                            shadowColor: const Color(0xFF0F2B48).withValues(alpha: 0.35),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(26),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.confirmation_number_outlined, size: 20),
+                              SizedBox(width: 8),
+                              Text(
+                                'Ambil Tiket Antrean Sekarang',
+                                style: TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            // ==========================================
+            // 3. RADAR DETEKSI OTOMATIS & KETERSEDIAAN SOLAR (TERINTEGRASI DI HOME)
+            // ==========================================
+            Transform.translate(
+              offset: const Offset(0, -45),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  children: [
+                    // A. KARTU DETEKSI RADAR GEOFENCE OTOMATIS
+                    _buildAutoRadarDetectionCard(context, ref, geofenceState.value),
+
+                    const SizedBox(height: 14),
+
+                    // B. DUA KARTU RINGKASAN: KETERSEDIAAN SOLAR & INFORMASI ANTREAN
+                    Row(
+                      children: [
+                        // Ketersediaan Solar SPBN
+                        Expanded(
+                          child: _buildSolarStockCard(siantriState, stationAsync),
+                        ),
+                        const SizedBox(width: 12),
+                        // Informasi Antrean Realtime
+                        Expanded(
+                          child: _buildLiveQueueInfoCard(siantriState),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // C. TIKET BOARDING PASS AKTIF
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Tiket Antrean Aktif',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF0F2B48),
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () {
+                            ref.read(bottomNavIndexProvider.notifier).setIndex(1);
+                          },
+                          child: const Text(
+                            'Lihat Semua',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF0284C7),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Kartu Boarding Pass Tiket
+                    _buildBoardingPassTicket(context, activeTicket),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Kartu Deteksi Otomatis Radar Geofence (menggantikan tab radar di navbar)
+  Widget _buildAutoRadarDetectionCard(
+    BuildContext context,
+    WidgetRef ref,
+    GeofenceSecurityState? geofence,
+  ) {
+    final bool isInside = geofence?.isInsideGeofence ?? true;
+    final double distance = geofence?.distanceMeters ?? 150.0;
+    final bool isChecking = geofence?.status == GeofenceValidationStatus.checking;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isInside ? const Color(0xFFBBF7D0) : const Color(0xFFFED7AA),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F2B48).withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          // Ikon Radar Berdenyut
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: isInside ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isInside ? Icons.radar_rounded : Icons.location_off_rounded,
+              color: isInside ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isInside ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      isInside ? 'Dalam Radius SPBN Branta' : 'Di Luar Radius SPBN',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: isInside ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isInside
+                      ? 'Otomatis terdeteksi: Jarak ${distance.toInt()} m • Siap Isi Solar'
+                      : 'Jarak ${distance.toInt()} m dari SPBN • Menuju dermaga',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Tombol Refresh Lokasi GPS
+          IconButton(
+            tooltip: 'Deteksi Ulang GPS',
+            onPressed: isChecking
+                ? null
+                : () {
+                    ref.read(geofenceSecurityNotifierProvider.notifier).refreshLocation();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Lokasi GPS & Radar SPBN diperbarui otomatis.'),
+                        duration: Duration(seconds: 1),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+            icon: isChecking
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.refresh_rounded, size: 20, color: Color(0xFF0F2B48)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Kartu Informasi Ketersediaan Stok Solar
+  Widget _buildSolarStockCard(SiAntriState siantri, AsyncValue stationAsync) {
+    final stock = siantri.tankStockLiters;
+    final capacity = siantri.tankCapacityLiters;
+    final bool available = siantri.isAvailable;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F2B48).withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEF3C7),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.local_gas_station_rounded, size: 16, color: Color(0xFFD97706)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: available ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  available ? 'Tersedia' : 'Habis',
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.bold,
+                    color: available ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Stok Solar SPBN',
+            style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${(stock / 1000).toStringAsFixed(1)}k L',
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF0F2B48),
+            ),
+          ),
+          Text(
+            'Kapasitas ${(capacity / 1000).toInt()}k Liter',
+            style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Kartu Informasi Antrean SPBN Realtime
+  Widget _buildLiveQueueInfoCard(SiAntriState siantri) {
+    final waiting = siantri.liveQueues.where((q) => q.isWaiting).length;
+    final serving = siantri.currentServingQueue?.queueNumber ?? 'A-013';
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F2B48).withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE0F2FE),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.groups_rounded, size: 16, color: Color(0xFF0284C7)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE0F2FE),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Text(
+                  'Live SPBN',
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0284C7),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Antrean Nelayan',
+            style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '$waiting Kapal',
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF0F2B48),
+            ),
+          ),
+          Text(
+            'Sedang layani: $serving',
+            style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabItem(int index, String title) {
+    final isSelected = _selectedTabSegment == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            _selectedTabSegment = index;
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            color: isSelected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              color: isSelected ? const Color(0xFF0F2B48) : const Color(0xFF64748B),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSelectorBox({
+    required IconData icon,
+    required String label,
+    required String value,
+    Color? valueColor,
+    bool hasDropdown = false,
+    VoidCallback? onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 13, color: const Color(0xFF64748B)),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: Color(0xFF64748B),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: valueColor ?? const Color(0xFF0F2B48),
+                    ),
+                  ),
+                ),
+                if (hasDropdown)
+                  const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 16,
+                    color: Color(0xFF64748B),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Membangun tiket antrean bergaya boarding pass (dengan cutouts & barcode seperti di foto)
+  Widget _buildBoardingPassTicket(BuildContext context, SiAntriTicket? ticket) {
+    final queueNumber = ticket?.queueNumber ?? 'A-014';
+    final liters = ticket?.requestedLiters.toInt() ?? 30;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F2B48).withValues(alpha: 0.08),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Header Tiket (Navy rounded top)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            decoration: const BoxDecoration(
+              color: Color(0xFF0F2B48),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(22),
+                topRight: Radius.circular(22),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.directions_boat_rounded, color: Color(0xFF38BDF8), size: 16),
+                    SizedBox(width: 8),
+                    Text(
+                      'SPBN BRANTA PESISIR',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  'SABTU, 28 NOV',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.8),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Badan Tiket: Dari Pelabuhan ke Dispenser
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            child: Row(
+              children: [
+                // Asal
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'DERMAGA',
+                        style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'BRN',
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0F2B48)),
+                      ),
+                      Text(
+                        'Pelabuhan Branta',
+                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        '07:15 WIB',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F2B48)),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Jalur Perjalanan (Kapal animasi di tengah garis titik-titik)
+                Expanded(
+                  child: Column(
+                    children: [
+                      const Text(
+                        '15 Menit',
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(Icons.circle, size: 7, color: Color(0xFF0284C7)),
+                          Expanded(
+                            child: LayoutBuilder(
+                              builder: (context, constraints) {
+                                return Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.directions_boat_rounded, size: 16, color: Color(0xFF0284C7)),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                          const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: Color(0xFF0284C7)),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'BBM Siap',
+                        style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Tujuan Dispenser & Kuota
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text(
+                        'DISPENSER',
+                        style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'DSP-01',
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0F2B48)),
+                      ),
+                      const Text(
+                        'Pompa Solar 1',
+                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$liters Liter',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Pembatas Tiket Berlekuk (Scalloped Notches)
+          Row(
+            children: [
+              Container(
+                width: 14,
+                height: 24,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.only(
+                    topRight: Radius.circular(14),
+                    bottomRight: Radius.circular(14),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final count = (constraints.maxWidth / 8).floor();
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: List.generate(
+                        count,
+                        (_) => const SizedBox(
+                          width: 4,
+                          height: 1,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(color: Color(0xFFCBD5E1)),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Container(
+                width: 14,
+                height: 24,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(14),
+                    bottomLeft: Radius.circular(14),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          // Bagian Bawah: QR Code & No Antrean
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'NOMOR ANTREAN',
+                      style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      queueNumber,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF0F2B48),
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDCFCE7),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        'Siap Dilayani',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF16A34A),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                GestureDetector(
+                  onTap: () {
+                    showModalBottomSheet(
+                      context: context,
+                      isScrollControlled: true,
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                      ),
+                      builder: (_) => const SizedBox(
+                        height: 550,
+                        child: DigitalPassScreen(),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: QrImageView(
+                      data: 'SIANTRI-PASS-$queueNumber',
+                      version: QrVersions.auto,
+                      size: 58,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

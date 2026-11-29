@@ -5,12 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_colors.dart';
 import 'core/providers/navigation_provider.dart';
+import 'core/widgets/floating_docked_navbar.dart';
 import 'features/auth/presentation/login_screen.dart';
 import 'features/auth/providers/auth_provider.dart';
-import 'features/history/presentation/history_screen.dart';
-import 'features/home_geofence/presentation/home_dashboard_screen.dart';
+import 'features/home_geofence/presentation/dynamic_home_screen.dart';
 import 'features/operator/presentation/operator_panel_screen.dart';
-import 'features/queue/presentation/queue_screen.dart';
+import 'features/profile/presentation/profile_screen.dart';
 import 'features/quota_qr/presentation/digital_pass_screen.dart';
 import 'features/siantri_solar/models/siantri_models.dart';
 import 'features/siantri_solar/presentation/siantri_solar_screen.dart';
@@ -167,72 +167,67 @@ class MainNavigationShell extends ConsumerWidget {
   const MainNavigationShell({super.key});
 
   static const List<Widget> _screens = [
+    DynamicHomeScreen(),
     SiAntriSolarScreen(),
-    HomeDashboardScreen(),
-    QueueScreen(),
-    DigitalPassScreen(),
-    HistoryScreen(),
+    ProfileScreen(),
   ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(appRoleProvider);
-    final currentIndex = ref.watch(bottomNavIndexProvider);
+    final rawIndex = ref.watch(bottomNavIndexProvider);
+    final currentIndex = rawIndex.clamp(0, _screens.length - 1);
 
     if (role == UserRole.operator) {
       return const OperatorPanelScreen();
     }
 
     return Scaffold(
-      body: IndexedStack(index: currentIndex, children: _screens),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: const Border(
-            top: BorderSide(color: AppColors.border, width: 0.8),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0F2B48).withValues(alpha: 0.05),
-              blurRadius: 16,
-              offset: const Offset(0, -3),
+      extendBody: true,
+      backgroundColor: const Color(0xFFF8FAFC),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) {
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.03, 0),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
             ),
-          ],
+          );
+        },
+        child: KeyedSubtree(
+          key: ValueKey<int>(currentIndex),
+          child: _screens[currentIndex],
         ),
-        child: SafeArea(
-          child: BottomNavigationBar(
-            currentIndex: currentIndex,
-            onTap: (index) =>
-                ref.read(bottomNavIndexProvider.notifier).setIndex(index),
-            items: const [
-              BottomNavigationBarItem(
-                icon: Icon(Icons.local_gas_station_outlined),
-                activeIcon: Icon(Icons.local_gas_station_rounded),
-                label: 'SiAntri',
+      ),
+      bottomNavigationBar: FloatingDockedNavBar(
+        currentIndex: currentIndex,
+        onTabSelected: (index) {
+          ref.read(bottomNavIndexProvider.notifier).setIndex(index);
+        },
+        onScanPressed: () {
+          // Buka Pas QR Scanner dalam modal bottom sheet elegan
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (ctx) => Container(
+              height: MediaQuery.of(context).size.height * 0.85,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.explore_outlined),
-                activeIcon: Icon(Icons.explore_rounded),
-                label: 'Radar SPBU',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.confirmation_number_outlined),
-                activeIcon: Icon(Icons.confirmation_number_rounded),
-                label: 'Prioritas',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.qr_code_2_outlined),
-                activeIcon: Icon(Icons.qr_code_2_rounded),
-                label: 'Pas QR',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.history_outlined),
-                activeIcon: Icon(Icons.history_rounded),
-                label: 'Riwayat',
-              ),
-            ],
-          ),
-        ),
+              clipBehavior: Clip.antiAlias,
+              child: const DigitalPassScreen(),
+            ),
+          );
+        },
       ),
     );
   }
