@@ -228,21 +228,50 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Tiket Antrean Aktif',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F2B48),
-                            letterSpacing: -0.2,
-                          ),
+                        Row(
+                          children: [
+                            const Text(
+                              'Tiket Antrean Aktif',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF0F2B48),
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: activeTicket != null
+                                    ? const Color(0xFFDCFCE7)
+                                    : const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: activeTicket != null
+                                      ? const Color(0xFF86EFAC)
+                                      : const Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              child: Text(
+                                activeTicket != null ? '1 Aktif' : '0 Aktif',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: activeTicket != null
+                                      ? const Color(0xFF16A34A)
+                                      : const Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         GestureDetector(
                           onTap: () {
                             ref.read(bottomNavIndexProvider.notifier).setIndex(1);
                           },
                           child: const Text(
-                            'Lihat Semua',
+                            'Pantau Live Antrean',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
@@ -255,8 +284,11 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
 
                     const SizedBox(height: 12),
 
-                    // Kartu Boarding Pass Tiket
-                    _buildBoardingPassTicket(context, activeTicket),
+                    // Kartu Boarding Pass Tiket atau Empty State
+                    if (activeTicket != null)
+                      _buildBoardingPassTicket(context, activeTicket)
+                    else
+                      _buildEmptyTicketCard(context),
                   ],
                 ),
               ),
@@ -497,22 +529,34 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
           width: double.infinity,
           child: ElevatedButton(
             onPressed: () {
-              ref.read(siAntriProvider.notifier).registerQueue(
+              final currentActive = ref.read(activeTicketProvider);
+              if (currentActive != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Anda sudah memiliki tiket antrean aktif (${currentActive.queueNumber})'),
+                    backgroundColor: const Color(0xFFF59E0B),
+                    behavior: SnackBarBehavior.floating,
+                  ),
+                );
+                return;
+              }
+
+              final newTicket = ref.read(siAntriProvider.notifier).registerQueue(
                     fishermanName: displayName,
                     recommendationNumber: 'REK-DKP-2026-084',
                     engineTier: kBoatEngineTiers[0],
                     requestedLiters: _selectedLiters.toDouble(),
                   );
 
+              ref.read(activeTicketProvider.notifier).setTicket(newTicket);
+
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Tiket antrean berhasil dibuat! No. #A-014'),
+                SnackBar(
+                  content: Text('Tiket antrean #${newTicket.queueNumber} berhasil diterbitkan!'),
                   backgroundColor: AppColors.success,
                   behavior: SnackBarBehavior.floating,
                 ),
               );
-
-              ref.read(bottomNavIndexProvider.notifier).setIndex(1);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF0F2B48),
@@ -1674,9 +1718,9 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
   }
 
   /// Membangun tiket antrean bergaya boarding pass (dengan cutouts & barcode seperti di foto)
-  Widget _buildBoardingPassTicket(BuildContext context, SiAntriTicket? ticket) {
-    final queueNumber = ticket?.queueNumber ?? 'A-014';
-    final liters = ticket?.requestedLiters.toInt() ?? 30;
+  Widget _buildBoardingPassTicket(BuildContext context, SiAntriTicket ticket) {
+    final queueNumber = ticket.queueNumber;
+    final liters = ticket.requestedLiters.toInt();
 
     return Container(
       decoration: BoxDecoration(
@@ -1908,9 +1952,9 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                         color: const Color(0xFFDCFCE7),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Text(
-                        'Siap Dilayani',
-                        style: TextStyle(
+                      child: Text(
+                        ticket.status == 'WAITING' ? 'Menunggu Giliran' : 'Siap Dilayani',
+                        style: const TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF16A34A),
@@ -1941,7 +1985,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                       border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
                     child: QrImageView(
-                      data: 'SIANTRI-PASS-$queueNumber',
+                      data: ticket.qrData.isNotEmpty ? ticket.qrData : 'SIANTRI-PASS-$queueNumber',
                       version: QrVersions.auto,
                       size: 58,
                     ),
@@ -1949,6 +1993,168 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                 ),
               ],
             ),
+          ),
+
+          // Tombol Aksi Tiket: Buka Pas QR & Batalkan
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(22),
+                bottomRight: Radius.circular(22),
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                        ),
+                        builder: (_) => const SizedBox(
+                          height: 550,
+                          child: DigitalPassScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.fullscreen_rounded, size: 16),
+                    label: const Text('Buka Pas QR', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0F2B48),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                OutlinedButton.icon(
+                  onPressed: () => _confirmCancelTicket(context, ticket),
+                  icon: const Icon(Icons.cancel_outlined, size: 15),
+                  label: const Text('Batalkan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFDC2626),
+                    side: const BorderSide(color: Color(0xFFFCA5A5)),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Tampilan saat belum ada tiket antrean aktif
+  Widget _buildEmptyTicketCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F2B48).withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF1F5F9),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.confirmation_number_outlined,
+              size: 32,
+              color: Color(0xFF64748B),
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Belum Ada Tiket Antrean Aktif',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF0F2B48),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Silakan pilih jumlah liter pada formulir di atas dan tekan "Ambil Tiket Antrean Sekarang" untuk mendapatkan nomor antrean SPBN.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              color: Color(0xFF64748B),
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Konfirmasi pembatalan tiket antrean aktif
+  void _confirmCancelTicket(BuildContext context, SiAntriTicket ticket) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: const BoxDecoration(
+                color: Color(0xFFFEE2E2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 20),
+            ),
+            const SizedBox(width: 10),
+            const Text('Batalkan Antrean?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: Text(
+          'Nomor antrean #${ticket.queueNumber} (${ticket.requestedLiters.toInt()} L) akan dihapus dari antrean SPBN. Anda dapat mengambil antrean baru kapan saja.',
+          style: const TextStyle(fontSize: 13, color: Color(0xFF475569), height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Kembali', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.bold)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              ref.read(activeTicketProvider.notifier).clearTicket();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Tiket antrean berhasil dibatalkan.'),
+                  backgroundColor: Color(0xFFDC2626),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Ya, Batalkan', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),

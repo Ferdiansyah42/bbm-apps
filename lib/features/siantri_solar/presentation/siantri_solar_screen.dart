@@ -12,7 +12,6 @@ import '../../settings/presentation/settings_screen.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../models/siantri_models.dart';
 import '../providers/siantri_provider.dart';
-import 'digital_receipt_sheet.dart';
 
 class SiAntriSolarScreen extends ConsumerStatefulWidget {
   const SiAntriSolarScreen({super.key});
@@ -113,13 +112,13 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
     // 1. Simpan ke activeTicketProvider
     ref.read(activeTicketProvider.notifier).setTicket(ticket);
 
-    // 2. Berpindah otomatis ke tab "Pas QR" (indeks tab Pas QR = 3)
-    ref.read(bottomNavIndexProvider.notifier).setIndex(3);
+    // 2. Berpindah otomatis ke tab Beranda (indeks 0) tempat tiket aktif dikelola terpusat
+    ref.read(bottomNavIndexProvider.notifier).setIndex(0);
 
     // 3. Tampilkan snackbar notifikasi singkat
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Antrean berhasil dibuat!'),
+      SnackBar(
+        content: Text('Tiket #${ticket.queueNumber} berhasil diterbitkan! Pantau tiket aktif di Beranda.'),
         backgroundColor: AppColors.success,
         behavior: SnackBarBehavior.floating,
       ),
@@ -436,26 +435,86 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
             const SizedBox(height: 14),
 
             // ==========================================
-            // BANNER PEMBERITAHUAN TIKET AKTIF (JIKA ADA)
+            // 3. FORMULIR PENDAFTARAN ANTREAN (JIKA BELUM ADA TIKET)
             // ==========================================
-            if (state.currentTicket != null) ...[
+            if (state.currentTicket == null) ...[
               MotionCard(
                 index: 4,
-                child: _buildActiveTicketNoticeBanner(context, state.currentTicket!),
+                enableHover: false,
+                child: _buildFishermanRegistrationForm(context, state, settings, isAllowed),
+              ),
+              const SizedBox(height: 14),
+            ] else ...[
+              // Info Banner: Tiket aktif sudah terbit & dikelola di Beranda
+              MotionCard(
+                index: 4,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0FDF4),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFBBF7D0), width: 1.2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.08),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF10B981),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.check, color: Colors.white, size: 16),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Tiket Aktif: ${state.currentTicket!.queueNumber}',
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF065F46),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            const Text(
+                              'Tiket dikelola terpusat di Beranda (Home).',
+                              style: TextStyle(fontSize: 11.5, color: Color(0xFF047857)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      OutlinedButton(
+                        onPressed: () {
+                          ref.read(bottomNavIndexProvider.notifier).setIndex(0);
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF0F2B48),
+                          side: const BorderSide(color: Color(0xFF0F2B48)),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          visualDensity: VisualDensity.compact,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        child: const Text(
+                          'Buka Home',
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(height: 14),
             ],
-
-            // ==========================================
-            // 3. MODUL FORM AMBIL NOMOR ANTREAN NELAYAN
-            // ==========================================
-            MotionCard(
-              index: 4,
-              enableHover: false,
-              child: _buildFishermanRegistrationForm(context, state, settings, isAllowed),
-            ),
-
-            const SizedBox(height: 14),
 
             // ==========================================
             // 4. DAFTAR ANTREAN LIVE (FIFO)
@@ -463,16 +522,6 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
             MotionCard(
               index: 5,
               child: _buildLiveQueueSection(context, state),
-            ),
-
-            const SizedBox(height: 14),
-
-            // ==========================================
-            // 5. RIWAYAT TRANSAKSI & STRUK DIGITAL
-            // ==========================================
-            MotionCard(
-              index: 6,
-              child: _buildTransactionHistorySection(context, state),
             ),
 
             const SizedBox(height: 24),
@@ -1134,77 +1183,6 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
                 ),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
-  // BANNER PEMBERITAHUAN TIKET AKTIF
-  // ==========================================
-  Widget _buildActiveTicketNoticeBanner(BuildContext context, SiAntriTicket ticket) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF0FDF4),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFBBF7D0), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF10B981).withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              color: Color(0xFF10B981),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.check, color: Colors.white, size: 16),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Tiket Aktif: ${ticket.queueNumber} (${ticket.fishermanName})',
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF065F46),
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${ticket.engineTier.name} • ${ticket.requestedLiters.toInt()} L • Est: ${ticket.formattedEstimatedTime}',
-                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF047857)),
-                ),
-              ],
-            ),
-          ),
-          ElevatedButton.icon(
-            onPressed: () {
-              ref.read(bottomNavIndexProvider.notifier).setIndex(3);
-            },
-            icon: const Icon(Icons.qr_code_2_rounded, size: 16),
-            label: const Text(
-              'Buka Pas QR',
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF0D9488),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              visualDensity: VisualDensity.compact,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
           ),
         ],
       ),
@@ -2024,200 +2002,6 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
               );
             },
           ),
-        ],
-      ),
-    );
-  }
-
-  /// Seksi Riwayat Transaksi Pengisian Selesai & Akses Struk Digital
-  Widget _buildTransactionHistorySection(BuildContext context, SiAntriState state) {
-    final history = state.completedTransactions;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F2B48).withValues(alpha: 0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE0F2FE),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.receipt_long_rounded, color: Color(0xFF0284C7), size: 19),
-                    ),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'Riwayat Pengisian & Struk',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '${history.length} Transaksi',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF16A34A),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          if (history.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              alignment: Alignment.center,
-              child: const Text(
-                'Belum ada riwayat transaksi pengisian selesai.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-              ),
-            )
-          else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: history.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final tx = history[index];
-                return InkWell(
-                  onTap: () {
-                    DigitalReceiptSheet.show(
-                      context,
-                      transactionId: tx.id,
-                      queueNumber: tx.queueNumber,
-                      fishermanName: tx.fishermanName,
-                      recommendationNumber: tx.recommendationNumber,
-                      engineName: tx.engineName,
-                      liters: tx.liters,
-                      transactionTime: tx.completedAt,
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(9),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFDCFCE7),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF16A34A), size: 18),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    tx.queueNumber,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w900,
-                                      color: Color(0xFF0F2B48),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      '• ${tx.fishermanName}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF334155),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '${tx.liters.toInt()} L Bio Solar • ${tx.formattedTime}',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFF64748B),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0F2B48),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.receipt_long_rounded, color: Colors.white, size: 13),
-                              SizedBox(width: 4),
-                              Text(
-                                'Struk',
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
         ],
       ),
     );
