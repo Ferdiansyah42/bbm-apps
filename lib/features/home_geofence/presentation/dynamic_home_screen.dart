@@ -217,7 +217,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                         const SizedBox(width: 12),
                         // Informasi Antrean Realtime
                         Expanded(
-                          child: _buildLiveQueueInfoCard(siantriState),
+                          child: _buildLiveQueueInfoCard(siantriState, activeTicket),
                         ),
                       ],
                     ),
@@ -286,7 +286,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
 
                     // Kartu Boarding Pass Tiket atau Empty State
                     if (activeTicket != null)
-                      _buildBoardingPassTicket(context, activeTicket)
+                      _buildBoardingPassTicket(context, activeTicket, siantriState)
                     else
                       _buildEmptyTicketCard(context),
                   ],
@@ -1265,9 +1265,33 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
   }
 
   /// Kartu Informasi Antrean SPBN Realtime
-  Widget _buildLiveQueueInfoCard(SiAntriState siantri) {
+  Widget _buildLiveQueueInfoCard(SiAntriState siantri, SiAntriTicket? activeTicket) {
     final waiting = siantri.liveQueues.where((q) => q.isWaiting).length;
-    final serving = siantri.currentServingQueue?.queueNumber ?? 'A-013';
+    final serving = siantri.currentServingQueue?.queueNumber ?? 'Kosong';
+
+    String myTurnText = 'Sedang layani: $serving';
+    Color myTurnColor = const Color(0xFF64748B);
+
+    if (activeTicket != null) {
+      final myIndex = siantri.liveQueues.indexWhere((q) => q.queueNumber == activeTicket.queueNumber);
+      final servingIndex = siantri.liveQueues.indexWhere((q) => q.isServing);
+      if (myIndex != -1 && servingIndex != -1) {
+        if (myIndex == servingIndex) {
+          myTurnText = 'GILIRAN ANDA SEKARANG!';
+          myTurnColor = const Color(0xFF16A34A);
+        } else if (myIndex == servingIndex + 1) {
+          myTurnText = 'Giliran Anda berikutnya!';
+          myTurnColor = const Color(0xFFD97706);
+        } else if (myIndex > servingIndex) {
+          final ahead = myIndex - servingIndex;
+          myTurnText = 'Sisa $ahead kapal di depan Anda';
+          myTurnColor = const Color(0xFF0284C7);
+        }
+      } else {
+        myTurnText = 'Tiket Anda: #${activeTicket.queueNumber}';
+        myTurnColor = const Color(0xFF0284C7);
+      }
+    }
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1329,8 +1353,14 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             ),
           ),
           Text(
-            'Sedang layani: $serving',
-            style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+            myTurnText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              color: myTurnColor,
+            ),
           ),
         ],
       ),
@@ -1718,9 +1748,32 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
   }
 
   /// Membangun tiket antrean bergaya boarding pass (dengan cutouts & barcode seperti di foto)
-  Widget _buildBoardingPassTicket(BuildContext context, SiAntriTicket ticket) {
+  Widget _buildBoardingPassTicket(
+    BuildContext context,
+    SiAntriTicket ticket,
+    SiAntriState siantriState,
+  ) {
     final queueNumber = ticket.queueNumber;
     final liters = ticket.requestedLiters.toInt();
+
+    // Hitung posisi giliran antrean
+    final queues = siantriState.liveQueues;
+    final servingItem = siantriState.currentServingQueue;
+    final servingIndex = queues.indexWhere((q) => q.isServing);
+    final myIndex = queues.indexWhere((q) => q.queueNumber == queueNumber);
+
+    bool isMyTurn = false;
+    int queuesAhead = 0;
+    if (myIndex != -1) {
+      if (servingIndex != -1 && myIndex == servingIndex) {
+        isMyTurn = true;
+        queuesAhead = 0;
+      } else if (servingIndex != -1 && myIndex > servingIndex) {
+        queuesAhead = myIndex - servingIndex;
+      } else {
+        queuesAhead = myIndex;
+      }
+    }
 
     return Container(
       decoration: BoxDecoration(
@@ -1776,6 +1829,91 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             ),
           ),
 
+          // Banner Status Giliran Realtime (Sangat Jelas & Terbaca)
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: isMyTurn
+                  ? const Color(0xFFDCFCE7)
+                  : (queuesAhead == 1 ? const Color(0xFFFEF3C7) : const Color(0xFFEFF6FF)),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isMyTurn
+                    ? const Color(0xFF86EFAC)
+                    : (queuesAhead == 1 ? const Color(0xFFFDE68A) : const Color(0xFFBFDBFE)),
+                width: 1.2,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isMyTurn
+                      ? Icons.campaign_rounded
+                      : (queuesAhead == 1 ? Icons.notification_important_rounded : Icons.access_time_filled_rounded),
+                  size: 20,
+                  color: isMyTurn
+                      ? const Color(0xFF16A34A)
+                      : (queuesAhead == 1 ? const Color(0xFFD97706) : const Color(0xFF0284C7)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isMyTurn
+                            ? 'SEKARANG GILIRAN ANDA!'
+                            : (queuesAhead == 1
+                                ? 'SIAP-SIAP! GILIRAN BERIKUTNYA'
+                                : 'MENUNGGU GILIRAN (SISA $queuesAhead KAPAL)'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          color: isMyTurn
+                              ? const Color(0xFF15803D)
+                              : (queuesAhead == 1 ? const Color(0xFFB45309) : const Color(0xFF0369A1)),
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        isMyTurn
+                            ? 'Segera sandarkan perahu Anda ke Dispenser 1.'
+                            : (queuesAhead == 1
+                                ? 'Perahu Anda dipanggil berikutnya setelah #${servingItem?.queueNumber ?? "kapal depan"} selesai.'
+                                : 'Masih ada $queuesAhead kapal di depan Anda (~${queuesAhead * 8} mnt).'),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w500,
+                          color: isMyTurn
+                              ? const Color(0xFF16A34A)
+                              : (queuesAhead == 1 ? const Color(0xFF78350F) : const Color(0xFF1E3A8A)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Indikator 4 Tahapan Antrean Sederhana
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+            child: Row(
+              children: [
+                _buildQueueStep('1. Ambil Tiket', true, true),
+                _buildQueueStepDivider(true),
+                _buildQueueStep('2. Antre', true, isMyTurn),
+                _buildQueueStepDivider(isMyTurn),
+                _buildQueueStep('3. Isi Solar', isMyTurn, false),
+                _buildQueueStepDivider(false),
+                _buildQueueStep('4. Selesai', false, false),
+              ],
+            ),
+          ),
+
           // Badan Tiket: Dari Pelabuhan ke Dispenser
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -1812,9 +1950,13 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                 Expanded(
                   child: Column(
                     children: [
-                      const Text(
-                        '15 Menit',
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+                      Text(
+                        isMyTurn ? 'Giliran Tiba' : (queuesAhead == 1 ? '~8 Menit' : '~${queuesAhead * 8} Menit'),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.bold,
+                          color: isMyTurn ? const Color(0xFF16A34A) : const Color(0xFF0284C7),
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Row(
@@ -1823,10 +1965,10 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                           Expanded(
                             child: LayoutBuilder(
                               builder: (context, constraints) {
-                                return Row(
+                                return const Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(Icons.directions_boat_rounded, size: 16, color: Color(0xFF0284C7)),
+                                    Icon(Icons.directions_boat_rounded, size: 16, color: Color(0xFF0284C7)),
                                   ],
                                 );
                               },
@@ -1836,9 +1978,9 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      const Text(
-                        'BBM Siap',
-                        style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+                      Text(
+                        isMyTurn ? 'Merapat' : 'Standby',
+                        style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
                       ),
                     ],
                   ),
@@ -1949,15 +2091,21 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7),
+                        color: isMyTurn
+                            ? const Color(0xFFDCFCE7)
+                            : (queuesAhead == 1 ? const Color(0xFFFEF3C7) : const Color(0xFFEFF6FF)),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        ticket.status == 'WAITING' ? 'Menunggu Giliran' : 'Siap Dilayani',
-                        style: const TextStyle(
+                        isMyTurn
+                            ? 'Sekarang Giliran Anda'
+                            : (queuesAhead == 1 ? 'Giliran Berikutnya' : 'Urutan ke-${queuesAhead + 1}'),
+                        style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF16A34A),
+                          color: isMyTurn
+                              ? const Color(0xFF16A34A)
+                              : (queuesAhead == 1 ? const Color(0xFFB45309) : const Color(0xFF0284C7)),
                         ),
                       ),
                     ),
@@ -2049,6 +2197,44 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Komponen pembantu tahapan antrean
+  Widget _buildQueueStep(String label, bool isDone, bool isCurrent) {
+    final color = isDone
+        ? const Color(0xFF16A34A)
+        : (isCurrent ? const Color(0xFF0284C7) : const Color(0xFF94A3B8));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          isDone
+              ? Icons.check_circle_rounded
+              : (isCurrent ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+          size: 13,
+          color: color,
+        ),
+        const SizedBox(width: 3),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 9.5,
+            fontWeight: isDone || isCurrent ? FontWeight.bold : FontWeight.normal,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQueueStepDivider(bool isActive) {
+    return Expanded(
+      child: Container(
+        height: 1.5,
+        margin: const EdgeInsets.symmetric(horizontal: 3),
+        color: isActive ? const Color(0xFF16A34A) : const Color(0xFFCBD5E1),
       ),
     );
   }

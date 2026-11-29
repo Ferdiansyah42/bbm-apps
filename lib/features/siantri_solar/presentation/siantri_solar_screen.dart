@@ -1797,9 +1797,35 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
   }
 
   // ==========================================
-  // WIDGET 4: DAFTAR ANTREAN LIVE (FIFO)
+  // WIDGET 4: DAFTAR ANTREAN LIVE (FIFO) & PAPAN GILIRAN
   // ==========================================
   Widget _buildLiveQueueSection(BuildContext context, SiAntriState state) {
+    final activeTicket = ref.watch(activeTicketProvider);
+    final servingItem = state.currentServingQueue;
+    final queues = state.liveQueues;
+
+    // Hitung posisi tiket aktif nelayan dalam antrean
+    int? myQueueIndex;
+    int queuesAhead = 0;
+    bool isMyTurn = false;
+
+    if (activeTicket != null) {
+      myQueueIndex = queues.indexWhere((q) => q.queueNumber == activeTicket.queueNumber);
+      if (myQueueIndex != -1) {
+        final servingIndex = queues.indexWhere((q) => q.isServing);
+        if (servingIndex != -1) {
+          if (myQueueIndex == servingIndex) {
+            isMyTurn = true;
+            queuesAhead = 0;
+          } else if (myQueueIndex > servingIndex) {
+            queuesAhead = myQueueIndex - servingIndex;
+          }
+        } else {
+          queuesAhead = myQueueIndex;
+        }
+      }
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -1817,6 +1843,7 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Header Seksi Antrean
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -1824,181 +1851,581 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(7),
+                      padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: AppColors.primaryContainer,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.format_list_numbered_rounded, color: AppColors.primary, size: 19),
+                      child: const Icon(Icons.format_list_numbered_rounded, color: AppColors.primary, size: 20),
                     ),
                     const SizedBox(width: 10),
                     const Expanded(
-                      child: Text(
-                        'Daftar Antrean Live (FIFO)',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.textPrimary,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Papan Giliran Antrean SPBN',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            'Urutan pelayanan dispenser (FIFO)',
+                            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryContainer,
+                  color: const Color(0xFFEFF6FF),
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFBFDBFE)),
                 ),
-                child: Text(
-                  '${state.liveQueues.length} Kapal',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF0284C7),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${queues.length} Kapal',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0284C7),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // ==========================================
+          // 1. PAPAN INFORMASI DUA BLOK (NOW SERVING & GILIRAN SAYA)
+          // ==========================================
+          Row(
+            children: [
+              // BLOK KIRI: SEDANG DILAYANI DI DISPENSER
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0FDF4),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFF86EFAC), width: 1.2),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF16A34A),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          const Flexible(
+                            child: Text(
+                              'SEDANG DILAYANI',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF16A34A),
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        servingItem?.queueNumber ?? 'KOSONG',
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF166534),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        servingItem?.fishermanName ?? 'Belum ada kapal',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF0F2B48),
+                        ),
+                      ),
+                      Text(
+                        servingItem != null
+                            ? '${servingItem.liters.toInt()} L • ${servingItem.engineName}'
+                            : 'Dispenser Standby',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: Color(0xFF15803D),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(width: 10),
+
+              // BLOK KANAN: STATUS GILIRAN ANDA
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: activeTicket == null
+                        ? const Color(0xFFF8FAFC)
+                        : isMyTurn
+                            ? const Color(0xFFDCFCE7)
+                            : (queuesAhead == 1 ? const Color(0xFFFEF3C7) : const Color(0xFFEFF6FF)),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: activeTicket == null
+                          ? const Color(0xFFE2E8F0)
+                          : isMyTurn
+                              ? const Color(0xFF34D399)
+                              : (queuesAhead == 1 ? const Color(0xFFFCD34D) : const Color(0xFF93C5FD)),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.person_pin_circle_rounded,
+                            size: 13,
+                            color: activeTicket == null
+                                ? const Color(0xFF64748B)
+                                : isMyTurn
+                                    ? const Color(0xFF16A34A)
+                                    : (queuesAhead == 1 ? const Color(0xFFD97706) : const Color(0xFF0284C7)),
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              'GILIRAN ANDA',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w900,
+                                color: activeTicket == null
+                                    ? const Color(0xFF64748B)
+                                    : isMyTurn
+                                        ? const Color(0xFF16A34A)
+                                        : (queuesAhead == 1 ? const Color(0xFFD97706) : const Color(0xFF0284C7)),
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        activeTicket?.queueNumber ?? 'BELUM ADA',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          color: activeTicket == null
+                              ? const Color(0xFF94A3B8)
+                              : isMyTurn
+                                  ? const Color(0xFF166534)
+                                  : (queuesAhead == 1 ? const Color(0xFFB45309) : const Color(0xFF0F2B48)),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        activeTicket == null
+                            ? 'Ambil tiket di Beranda'
+                            : isMyTurn
+                                ? 'SIAPKAN PERAHU ANDA!'
+                                : (queuesAhead == 1
+                                    ? 'BERIKUTNYA! (1 Kapal lagi)'
+                                    : 'Kurang $queuesAhead Kapal lagi'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: activeTicket == null
+                              ? const Color(0xFF64748B)
+                              : isMyTurn
+                                  ? const Color(0xFF15803D)
+                                  : (queuesAhead == 1 ? const Color(0xFFB45309) : const Color(0xFF0369A1)),
+                        ),
+                      ),
+                      Text(
+                        activeTicket == null
+                            ? 'Waktu tunggu ~${queues.length * 8} mnt'
+                            : isMyTurn
+                                ? 'Merapat ke Dispenser 1'
+                                : 'Estimasi: ~${queuesAhead * 8} menit',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: activeTicket == null
+                              ? const Color(0xFF94A3B8)
+                              : isMyTurn
+                                  ? const Color(0xFF16A34A)
+                                  : (queuesAhead == 1 ? const Color(0xFF92400E) : const Color(0xFF64748B)),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: state.liveQueues.length,
-            separatorBuilder: (_, _) => const Divider(height: 16),
-            itemBuilder: (context, index) {
-              final queue = state.liveQueues[index];
-              final isServing = queue.isServing;
 
-              return Row(
+          const SizedBox(height: 14),
+
+          // ==========================================
+          // 2. BANNER PENGUMUMAN STATUS GILIRAN (JIKA ADA TIKET)
+          // ==========================================
+          if (activeTicket != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: isMyTurn
+                    ? const Color(0xFFDCFCE7)
+                    : (queuesAhead == 1 ? const Color(0xFFFEF3C7) : const Color(0xFFEFF6FF)),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isMyTurn
+                      ? const Color(0xFF86EFAC)
+                      : (queuesAhead == 1 ? const Color(0xFFFDE68A) : const Color(0xFFBFDBFE)),
+                ),
+              ),
+              child: Row(
                 children: [
-                  // Badge Kode Antrean
-                  Container(
-                    width: 78,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isServing
-                          ? const Color(0xFF10B981).withValues(alpha: 0.15)
-                          : const Color(0xFFF1F5F9),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isServing ? const Color(0xFF34D399) : const Color(0xFFCBD5E1),
-                        width: isServing ? 1.5 : 1.0,
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          queue.queueNumber,
-                          style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w900,
-                            color: isServing ? const Color(0xFF047857) : AppColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          isServing ? 'Dilayani' : 'Menunggu',
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.bold,
-                            color: isServing ? const Color(0xFF047857) : AppColors.textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
+                  Icon(
+                    isMyTurn
+                        ? Icons.campaign_rounded
+                        : (queuesAhead == 1 ? Icons.notification_important_rounded : Icons.info_outline_rounded),
+                    size: 19,
+                    color: isMyTurn
+                        ? const Color(0xFF16A34A)
+                        : (queuesAhead == 1 ? const Color(0xFFD97706) : const Color(0xFF0284C7)),
                   ),
-                  const SizedBox(width: 12),
-                  // Info Nelayan & Kapal
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          queue.fishermanName,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  queue.engineName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF1D4ED8),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '${queue.liters.toInt()} L',
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.accentWarm,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          queue.recommendationNumber,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            color: AppColors.textMuted,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Tombol "Lihat QR"
-                  OutlinedButton.icon(
-                    onPressed: () => _showTicketQrDialog(
-                      context,
-                      queueNumber: queue.queueNumber,
-                      fishermanName: queue.fishermanName,
-                      recommendationNumber: queue.recommendationNumber,
-                      engineName: queue.engineName,
-                      liters: queue.liters,
-                      qrPayload: queue.qrData,
-                    ),
-                    icon: const Icon(Icons.qr_code_rounded, size: 15),
-                    label: const Text('QR', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      side: const BorderSide(color: AppColors.border),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      visualDensity: VisualDensity.compact,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                    child: Text(
+                      isMyTurn
+                          ? 'Perhatian: Nomor #${activeTicket.queueNumber} sedang dipanggil! Silakan segera sandarkan perahu di dermaga dispenser 1.'
+                          : (queuesAhead == 1
+                              ? 'Persiapan: Setelah kapal #${servingItem?.queueNumber} selesai, giliran Anda #${activeTicket.queueNumber} akan dipanggil berikutnya!'
+                              : 'Posisi Antrean: Masih ada $queuesAhead perahu di depan Anda. Anda dapat beristirahat sejenak di dermaga (~${queuesAhead * 8} mnt).'),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.35,
+                        fontWeight: FontWeight.w600,
+                        color: isMyTurn
+                            ? const Color(0xFF14532D)
+                            : (queuesAhead == 1 ? const Color(0xFF78350F) : const Color(0xFF1E3A8A)),
                       ),
                     ),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+
+          // ==========================================
+          // 3. DAFTAR ANTREAN BERURUTAN (DENGAN PENANDA JELAS)
+          // ==========================================
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Urutan Pelayanan Fisik:',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF475569),
+                ),
+              ),
+              Text(
+                'Estimasi ~8 mnt / kapal',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Colors.grey.shade500,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 10),
+
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: queues.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (context, index) {
+              final queue = queues[index];
+              final isServing = queue.isServing;
+              final isMyTicket = activeTicket != null && queue.queueNumber == activeTicket.queueNumber;
+              final isNext = index == 1 && (queues.isNotEmpty && queues[0].isServing);
+
+              return Container(
+                decoration: BoxDecoration(
+                  color: isMyTicket
+                      ? const Color(0xFFEFF6FF)
+                      : (isServing ? const Color(0xFFF0FDF4) : const Color(0xFFF8FAFC)),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isMyTicket
+                        ? const Color(0xFF0284C7)
+                        : (isServing ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0)),
+                    width: isMyTicket ? 2.0 : 1.0,
+                  ),
+                  boxShadow: isMyTicket
+                      ? [
+                          BoxShadow(
+                            color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ]
+                      : null,
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                child: Column(
+                  children: [
+                    // Tag Khusus "TIKET ANDA" di bagian atas kartu jika ini tiket pengguna
+                    if (isMyTicket) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0284C7),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.star_rounded, color: Colors.white, size: 12),
+                                SizedBox(width: 4),
+                                Text(
+                                  'TIKET ANDA (KAPAL ANDA)',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            isServing
+                                ? '● Sedang Dilayani Sekarang'
+                                : (isNext ? '● Giliran Berikutnya' : '● Urutan ke-${index + 1}'),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: isServing ? const Color(0xFF16A34A) : const Color(0xFF0284C7),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+
+                    Row(
+                      children: [
+                        // Lingkaran Urutan Antrean
+                        Container(
+                          width: 26,
+                          height: 26,
+                          decoration: BoxDecoration(
+                            color: isServing
+                                ? const Color(0xFF16A34A)
+                                : (isNext ? const Color(0xFFD97706) : const Color(0xFF64748B)),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: Text(
+                              '${index + 1}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(width: 10),
+
+                        // Badge Kode Antrean
+                        Container(
+                          width: 76,
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isServing
+                                ? const Color(0xFFDCFCE7)
+                                : (isMyTicket ? const Color(0xFFDBEAFE) : Colors.white),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isServing
+                                  ? const Color(0xFF34D399)
+                                  : (isMyTicket ? const Color(0xFF93C5FD) : const Color(0xFFCBD5E1)),
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                queue.queueNumber,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w900,
+                                  color: isServing
+                                      ? const Color(0xFF047857)
+                                      : (isMyTicket ? const Color(0xFF0F2B48) : AppColors.textPrimary),
+                                ),
+                              ),
+                              Text(
+                                isServing
+                                    ? 'Di Pompa'
+                                    : (isNext ? 'Standby' : 'Menunggu'),
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                  color: isServing
+                                      ? const Color(0xFF047857)
+                                      : (isNext ? const Color(0xFFB45309) : const Color(0xFF64748B)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(width: 10),
+
+                        // Info Nelayan & Kapal
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                queue.fishermanName,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: isMyTicket ? const Color(0xFF0F2B48) : AppColors.textPrimary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(4),
+                                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                                      ),
+                                      child: Text(
+                                        queue.engineName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF0F2B48),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '${queue.liters.toInt()} L',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF15803D),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(width: 6),
+
+                        // Tombol QR
+                        OutlinedButton.icon(
+                          onPressed: () => _showTicketQrDialog(
+                            context,
+                            queueNumber: queue.queueNumber,
+                            fishermanName: queue.fishermanName,
+                            recommendationNumber: queue.recommendationNumber,
+                            engineName: queue.engineName,
+                            liters: queue.liters,
+                            qrPayload: queue.qrData,
+                          ),
+                          icon: const Icon(Icons.qr_code_rounded, size: 14),
+                          label: const Text('QR', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF0F2B48),
+                            side: const BorderSide(color: Color(0xFFCBD5E1)),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                            visualDensity: VisualDensity.compact,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               );
             },
           ),
