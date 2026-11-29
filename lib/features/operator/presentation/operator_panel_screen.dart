@@ -7,6 +7,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../siantri_solar/models/siantri_models.dart';
+import '../../siantri_solar/presentation/digital_receipt_sheet.dart';
 import '../../siantri_solar/providers/siantri_provider.dart';
 
 class OperatorPanelScreen extends ConsumerStatefulWidget {
@@ -1056,56 +1057,74 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
               separatorBuilder: (_, _) => const Divider(height: 14),
               itemBuilder: (context, index) {
                 final tx = state.completedTransactions[index];
-                return Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFDCFCE7),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.check, size: 14, color: Color(0xFF166534)),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                return InkWell(
+                  onTap: () {
+                    DigitalReceiptSheet.show(
+                      context,
+                      transactionId: tx.id,
+                      queueNumber: tx.queueNumber,
+                      fishermanName: tx.fishermanName,
+                      recommendationNumber: tx.recommendationNumber,
+                      engineName: tx.engineName,
+                      liters: tx.liters,
+                      transactionTime: tx.completedAt,
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFDCFCE7),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.check, size: 14, color: Color(0xFF166534)),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                '${tx.queueNumber} • ${tx.fishermanName}',
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    '${tx.queueNumber} • ${tx.fishermanName}',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                  ),
+                                  Text(
+                                    '${tx.liters.toInt()} L',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 13,
+                                      color: Color(0xFF0F766E),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              Text(
-                                '${tx.liters.toInt()} L',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 13,
-                                  color: Color(0xFF0F766E),
-                                ),
+                              const SizedBox(height: 2),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    '${tx.engineName} • ${tx.recommendationNumber}',
+                                    style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                                  ),
+                                  Text(
+                                    '${tx.formattedTime}  (Struk 🧾)',
+                                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF0284C7), fontWeight: FontWeight.bold),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                          const SizedBox(height: 2),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                '${tx.engineName} • ${tx.recommendationNumber}',
-                                style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                              ),
-                              Text(
-                                tx.formattedTime,
-                                style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 );
               },
             )

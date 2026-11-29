@@ -9,6 +9,7 @@ import '../../../core/security/location_security_service.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../quota_qr/presentation/digital_pass_screen.dart';
 import '../../siantri_solar/models/siantri_models.dart';
+import '../../siantri_solar/presentation/digital_receipt_sheet.dart';
 import '../../siantri_solar/providers/siantri_provider.dart';
 
 class DynamicHomeScreen extends ConsumerStatefulWidget {
@@ -747,6 +748,81 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                     ),
                   ),
                 ],
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        // Kartu Akses Cepat Struk Transaksi Terakhir
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFEFF6FF),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFBFDBFE)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF0284C7),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 18),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Struk Pengisian Terakhir',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF0F2B48),
+                      ),
+                    ),
+                    SizedBox(height: 1),
+                    Text(
+                      '28 Nov 2026 • 30 Liter • Rp 204.000',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: Color(0xFF0284C7),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: () {
+                  DigitalReceiptSheet.show(
+                    context,
+                    transactionId: 'TRX-20261128-014',
+                    queueNumber: '#A-014',
+                    fishermanName: user?.nama ?? "Moh. Syafi'i",
+                    boatName: 'KM Bintang Laut (< 5 GT)',
+                    recommendationNumber: barcode,
+                    liters: 30.0,
+                    quotaBefore: totalQuota,
+                    remainingQuota: remainingQuota,
+                  );
+                },
+                icon: const Icon(Icons.receipt_outlined, size: 14),
+                label: const Text('Lihat Struk', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F2B48),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  visualDensity: VisualDensity.compact,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
               ),
             ],
           ),
