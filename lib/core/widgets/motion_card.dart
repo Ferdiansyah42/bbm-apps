@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:visibility_detector/visibility_detector.dart';
 
-/// Motion-inspired Animation Card Component (motion.dev / Framer Motion equivalent in Flutter).
+/// Motion & Scroll-Reveal Component (Intersection Observer equivalent in Flutter).
 /// 
 /// Fitur:
-/// 1. Animasi Masuk (Entrance Animation): Staggered fade in, slide up lembut, dan scale-in halus.
+/// 1. Fade-in On Scroll / Scroll Reveal (Intersection Observer):
+///    Mendeteksi saat widget masuk ke dalam viewport layar (via VisibilityDetector).
+///    Animasi fade-in, slide-up, dan scale halus baru dipicu saat elemen terlihat oleh mata.
 /// 2. Efek Hover: Transform translateY ke atas (-3.5px) saat pointer kursor berada di atas card.
 /// 3. Efek Tap/Click: Micro-scale down lembut saat card ditekan.
+/// 4. Animate Once: Begitu kartu sudah masuk pandangan, status terkunci (tidak berkedip saat scroll bolak-balik).
 class MotionCard extends StatefulWidget {
   final Widget child;
   final int index;
@@ -15,6 +18,12 @@ class MotionCard extends StatefulWidget {
   final bool enableHover;
   final double hoverOffsetY;
   final VoidCallback? onTap;
+
+  /// Mengaktifkan teknik Intersection Observer (Fade-In on Scroll)
+  final bool enableScrollReveal;
+
+  /// Ambang batas persentase visibilitas untuk memicu animasi (default 10% terlihat)
+  final double visibleThreshold;
 
   const MotionCard({
     super.key,
@@ -25,6 +34,8 @@ class MotionCard extends StatefulWidget {
     this.enableHover = true,
     this.hoverOffsetY = -3.5,
     this.onTap,
+    this.enableScrollReveal = true,
+    this.visibleThreshold = 0.10,
   });
 
   @override
@@ -32,14 +43,39 @@ class MotionCard extends StatefulWidget {
 }
 
 class _MotionCardState extends State<MotionCard> {
+  late final Key _visibilityKey;
+  bool _isRevealed = false;
   bool _isHovered = false;
   bool _isPressed = false;
 
   @override
-  Widget build(BuildContext context) {
-    final effectiveDelay = widget.delay ??
-        Duration(milliseconds: (widget.index * 70).clamp(0, 450));
+  void initState() {
+    super.initState();
+    _visibilityKey = widget.key ?? UniqueKey();
+    if (!widget.enableScrollReveal) {
+      _isRevealed = true;
+    }
+  }
 
+  void _handleVisibilityChanged(VisibilityInfo info) {
+    if (!_isRevealed && info.visibleFraction >= widget.visibleThreshold) {
+      final effectiveDelay = widget.delay ??
+          Duration(milliseconds: (widget.index * 60).clamp(0, 300));
+
+      if (effectiveDelay == Duration.zero) {
+        if (mounted) setState(() => _isRevealed = true);
+      } else {
+        Future.delayed(effectiveDelay, () {
+          if (mounted && !_isRevealed) {
+            setState(() => _isRevealed = true);
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     Widget content = widget.child;
 
     if (widget.enableHover) {
@@ -81,20 +117,26 @@ class _MotionCardState extends State<MotionCard> {
       );
     }
 
-    return content
-        .animate(delay: effectiveDelay)
-        .fadeIn(duration: widget.duration, curve: Curves.easeOutCubic)
-        .slideY(
-          begin: 0.08,
-          end: 0,
+    if (widget.enableScrollReveal) {
+      content = AnimatedOpacity(
+        opacity: _isRevealed ? 1.0 : 0.0,
+        duration: widget.duration,
+        curve: Curves.easeOutCubic,
+        child: AnimatedSlide(
+          offset: _isRevealed ? Offset.zero : const Offset(0, 0.07),
           duration: widget.duration,
           curve: Curves.easeOutCubic,
-        )
-        .scaleXY(
-          begin: 0.985,
-          end: 1.0,
-          duration: widget.duration,
-          curve: Curves.easeOutCubic,
-        );
+          child: content,
+        ),
+      );
+
+      return VisibilityDetector(
+        key: _visibilityKey,
+        onVisibilityChanged: _handleVisibilityChanged,
+        child: content,
+      );
+    }
+
+    return content;
   }
 }

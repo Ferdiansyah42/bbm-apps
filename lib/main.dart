@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:visibility_detector/visibility_detector.dart';
 
 import 'core/constants/app_colors.dart';
 import 'core/providers/navigation_provider.dart';
@@ -19,6 +20,8 @@ import 'core/widgets/lenis_smooth_scroll.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  VisibilityDetectorController.instance.updateInterval = Duration.zero;
+
   try {
     await Firebase.initializeApp();
   } catch (e) {

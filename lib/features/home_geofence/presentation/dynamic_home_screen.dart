@@ -6,6 +6,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/navigation_provider.dart';
 import '../../../core/repositories/mock_spbn_repository.dart';
 import '../../../core/security/location_security_service.dart';
+import '../../../core/widgets/motion_card.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../quota_qr/presentation/digital_pass_screen.dart';
 import '../../siantri_solar/models/siantri_models.dart';
@@ -203,92 +204,108 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                 child: Column(
                   children: [
                     // A. KARTU DETEKSI RADAR GEOFENCE OTOMATIS
-                    _buildAutoRadarDetectionCard(context, ref, geofenceState.value),
+                    MotionCard(
+                      index: 1,
+                      enableHover: false,
+                      child: _buildAutoRadarDetectionCard(context, ref, geofenceState.value),
+                    ),
 
                     const SizedBox(height: 14),
 
                     // B. DUA KARTU RINGKASAN: KETERSEDIAAN SOLAR & INFORMASI ANTREAN
-                    Row(
-                      children: [
-                        // Ketersediaan Solar SPBN
-                        Expanded(
-                          child: _buildSolarStockCard(siantriState, stationAsync),
-                        ),
-                        const SizedBox(width: 12),
-                        // Informasi Antrean Realtime
-                        Expanded(
-                          child: _buildLiveQueueInfoCard(siantriState, activeTicket),
-                        ),
-                      ],
+                    MotionCard(
+                      index: 2,
+                      enableHover: false,
+                      child: Row(
+                        children: [
+                          // Ketersediaan Solar SPBN
+                          Expanded(
+                            child: _buildSolarStockCard(siantriState, stationAsync),
+                          ),
+                          const SizedBox(width: 12),
+                          // Informasi Antrean Realtime
+                          Expanded(
+                            child: _buildLiveQueueInfoCard(siantriState, activeTicket),
+                          ),
+                        ],
+                      ),
                     ),
 
                     const SizedBox(height: 20),
 
                     // C. TIKET BOARDING PASS AKTIF
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            const Text(
-                              'Tiket Antrean Aktif',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF0F2B48),
-                                letterSpacing: -0.2,
+                    MotionCard(
+                      index: 3,
+                      enableHover: false,
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  const Text(
+                                    'Tiket Antrean Aktif',
+                                    style: TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF0F2B48),
+                                      letterSpacing: -0.2,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: activeTicket != null
+                                          ? const Color(0xFFDCFCE7)
+                                          : const Color(0xFFF1F5F9),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: activeTicket != null
+                                            ? const Color(0xFF86EFAC)
+                                            : const Color(0xFFE2E8F0),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      activeTicket != null ? '1 Aktif' : '0 Aktif',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: activeTicket != null
+                                            ? const Color(0xFF16A34A)
+                                            : const Color(0xFF64748B),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: activeTicket != null
-                                    ? const Color(0xFFDCFCE7)
-                                    : const Color(0xFFF1F5F9),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: activeTicket != null
-                                      ? const Color(0xFF86EFAC)
-                                      : const Color(0xFFE2E8F0),
+                              GestureDetector(
+                                onTap: () {
+                                  ref.read(bottomNavIndexProvider.notifier).setIndex(1);
+                                },
+                                child: const Text(
+                                  'Pantau Live Antrean',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF0284C7),
+                                  ),
                                 ),
                               ),
-                              child: Text(
-                                activeTicket != null ? '1 Aktif' : '0 Aktif',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: activeTicket != null
-                                      ? const Color(0xFF16A34A)
-                                      : const Color(0xFF64748B),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        GestureDetector(
-                          onTap: () {
-                            ref.read(bottomNavIndexProvider.notifier).setIndex(1);
-                          },
-                          child: const Text(
-                            'Pantau Live Antrean',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF0284C7),
-                            ),
+                            ],
                           ),
-                        ),
-                      ],
+
+                          const SizedBox(height: 12),
+
+                          // Kartu Boarding Pass Tiket atau Empty State
+                          if (activeTicket != null)
+                            _buildBoardingPassTicket(context, activeTicket, siantriState)
+                          else
+                            _buildEmptyTicketCard(context),
+                        ],
+                      ),
                     ),
-
-                    const SizedBox(height: 12),
-
-                    // Kartu Boarding Pass Tiket atau Empty State
-                    if (activeTicket != null)
-                      _buildBoardingPassTicket(context, activeTicket, siantriState)
-                    else
-                      _buildEmptyTicketCard(context),
                   ],
                 ),
               ),
