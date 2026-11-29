@@ -28,6 +28,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
     final authState = ref.watch(authNotifierProvider);
     final user = authState.currentUser;
     final fishermanAsync = ref.watch(fishermanProfileProvider);
+    final letterAsync = ref.watch(recommendationLetterProvider);
     final activeTicket = ref.watch(activeTicketProvider);
 
     // Data Radar & Deteksi Geofence Otomatis
@@ -174,261 +175,16 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
 
                       const SizedBox(height: 18),
 
-                      // Dual Box Section (SPBN Tujuan <-> Kuota Solar)
-                      Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          Row(
-                            children: [
-                              // Kotak Kiri: SPBN Tujuan
-                              Expanded(
-                                child: Container(
-                                  padding: const EdgeInsets.all(14),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: const Color(0xFFE2E8F0),
-                                      width: 1,
-                                    ),
-                                  ),
-                                  child: const Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'SPBN Tujuan',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: Color(0xFF64748B),
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      SizedBox(height: 4),
-                                      Text(
-                                        'SPBN',
-                                        style: TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w900,
-                                          color: Color(0xFF0F2B48),
-                                          letterSpacing: 0.5,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Branta Pesisir',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Color(0xFF334155),
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      Text(
-                                        'Buka • 06:00 - 18:00',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          color: Color(0xFF16A34A),
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-
-                              const SizedBox(width: 12),
-
-                              // Kotak Kanan: Kuota Diambil
-                              Expanded(
-                                child: Container(
-                                  padding: const EdgeInsets.all(14),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                      color: const Color(0xFFE2E8F0),
-                                      width: 1,
-                                    ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      const Text(
-                                        'Kapasitas Kuota',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: Color(0xFF64748B),
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '$_selectedLiters L',
-                                        style: const TextStyle(
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w900,
-                                          color: Color(0xFF0F2B48),
-                                          letterSpacing: 0.5,
-                                        ),
-                                      ),
-                                      const Text(
-                                        'Bio Solar Subsidi',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Color(0xFF334155),
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const Text(
-                                        'Mesin 10 PK Maksimal',
-                                        style: TextStyle(
-                                          fontSize: 10,
-                                          color: Color(0xFF64748B),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          // Lingkaran Swap di Tengah
-                          GestureDetector(
-                            onTap: () {
-                              setState(() {
-                                _selectedLiters = _selectedLiters == 30 ? 45 : 30;
-                              });
-                            },
-                            child: Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0F2B48),
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 2.5),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.15),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ],
-                              ),
-                              child: const Icon(
-                                Icons.sync_alt_rounded,
-                                color: Colors.white,
-                                size: 18,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      // Baris 1: Tanggal & Sesi Waktu
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildSelectorBox(
-                              icon: Icons.calendar_today_rounded,
-                              label: 'Tanggal Ambil',
-                              value: 'Hari Ini, 28 Nov',
-                              hasDropdown: true,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _buildSelectorBox(
-                              icon: Icons.access_time_rounded,
-                              label: 'Sesi Antrean',
-                              value: _selectedSession,
-                              hasDropdown: true,
-                              onTap: () {
-                                setState(() {
-                                  _selectedSession = _selectedSession.startsWith('Pagi')
-                                      ? 'Siang (13:00 - 15:00)'
-                                      : 'Pagi (07:00 - 09:00)';
-                                });
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      // Baris 2: Kapal & Status Rekomendasi
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildSelectorBox(
-                              icon: Icons.directions_boat_rounded,
-                              label: 'Kapal Nelayan',
-                              value: 'KM Bintang Laut',
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _buildSelectorBox(
-                              icon: Icons.verified_rounded,
-                              label: 'Surat Rekomendasi',
-                              value: 'Aktif DKP 2026',
-                              valueColor: const Color(0xFF16A34A),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 18),
-
-                      // Tombol Aksi Utama
-                      SizedBox(
-                        height: 52,
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            ref.read(siAntriProvider.notifier).registerQueue(
-                                  fishermanName: displayName,
-                                  recommendationNumber: 'REK-DKP-2026-084',
-                                  engineTier: kBoatEngineTiers[0],
-                                  requestedLiters: _selectedLiters.toDouble(),
-                                );
-
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Tiket antrean berhasil dibuat! No. #A-014'),
-                                backgroundColor: AppColors.success,
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-
-                            ref.read(bottomNavIndexProvider.notifier).setIndex(1);
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0F2B48),
-                            foregroundColor: Colors.white,
-                            elevation: 3,
-                            shadowColor: const Color(0xFF0F2B48).withValues(alpha: 0.35),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(26),
-                            ),
-                          ),
-                          child: const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.confirmation_number_outlined, size: 20),
-                              SizedBox(width: 8),
-                              Text(
-                                'Ambil Tiket Antrean Sekarang',
-                                style: TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.3,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                      // Konten Dinamis Berdasarkan Tab Terpilih
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 250),
+                        switchInCurve: Curves.easeInOut,
+                        switchOutCurve: Curves.easeInOut,
+                        child: _selectedTabSegment == 0
+                            ? _buildAmbilAntreanView(displayName)
+                            : _selectedTabSegment == 1
+                                ? _buildCekKuotaView(letterAsync, user)
+                                : _buildInfoSpbnView(stationAsync, siantriState),
                       ),
                     ],
                   ),
@@ -507,6 +263,595 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  /// 1. Tampilan Tab Ambil Antrean (Formulir Ambil Tiket)
+  Widget _buildAmbilAntreanView(String displayName) {
+    return Column(
+      key: const ValueKey<int>(0),
+      children: [
+        // Dual Box Section (SPBN Tujuan <-> Kuota Solar)
+        Stack(
+          alignment: Alignment.center,
+          children: [
+            Row(
+              children: [
+                // Kotak Kiri: SPBN Tujuan
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: const Color(0xFFE2E8F0),
+                        width: 1,
+                      ),
+                    ),
+                    child: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'SPBN Tujuan',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF64748B),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'SPBN',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF0F2B48),
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        Text(
+                          'Branta Pesisir',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF334155),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Buka • 06:00 - 18:00',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Color(0xFF16A34A),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(width: 12),
+
+                // Kotak Kanan: Kuota Diambil
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: const Color(0xFFE2E8F0),
+                        width: 1,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        const Text(
+                          'Kapasitas Kuota',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF64748B),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '$_selectedLiters L',
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF0F2B48),
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const Text(
+                          'Bio Solar Subsidi',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF334155),
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const Text(
+                          'Mesin 10 PK Maksimal',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            // Lingkaran Swap di Tengah
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  _selectedLiters = _selectedLiters == 30 ? 45 : 30;
+                });
+              },
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F2B48),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.15),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.sync_alt_rounded,
+                  color: Colors.white,
+                  size: 18,
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 12),
+
+        // Baris 1: Tanggal & Sesi Waktu
+        Row(
+          children: [
+            Expanded(
+              child: _buildSelectorBox(
+                icon: Icons.calendar_today_rounded,
+                label: 'Tanggal Ambil',
+                value: 'Hari Ini, 28 Nov',
+                hasDropdown: true,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildSelectorBox(
+                icon: Icons.access_time_rounded,
+                label: 'Sesi Antrean',
+                value: _selectedSession,
+                hasDropdown: true,
+                onTap: () {
+                  setState(() {
+                    _selectedSession = _selectedSession.startsWith('Pagi')
+                        ? 'Siang (13:00 - 15:00)'
+                        : 'Pagi (07:00 - 09:00)';
+                  });
+                },
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 10),
+
+        // Baris 2: Kapal & Status Rekomendasi
+        Row(
+          children: [
+            Expanded(
+              child: _buildSelectorBox(
+                icon: Icons.directions_boat_rounded,
+                label: 'Kapal Nelayan',
+                value: 'KM Bintang Laut',
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildSelectorBox(
+                icon: Icons.verified_rounded,
+                label: 'Surat Rekomendasi',
+                value: 'Aktif DKP 2026',
+                valueColor: const Color(0xFF16A34A),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 18),
+
+        // Tombol Aksi Utama
+        SizedBox(
+          height: 52,
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () {
+              ref.read(siAntriProvider.notifier).registerQueue(
+                    fishermanName: displayName,
+                    recommendationNumber: 'REK-DKP-2026-084',
+                    engineTier: kBoatEngineTiers[0],
+                    requestedLiters: _selectedLiters.toDouble(),
+                  );
+
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Tiket antrean berhasil dibuat! No. #A-014'),
+                  backgroundColor: AppColors.success,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+
+              ref.read(bottomNavIndexProvider.notifier).setIndex(1);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF0F2B48),
+              foregroundColor: Colors.white,
+              elevation: 3,
+              shadowColor: const Color(0xFF0F2B48).withValues(alpha: 0.35),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(26),
+              ),
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.confirmation_number_outlined, size: 20),
+                SizedBox(width: 8),
+                Text(
+                  'Ambil Tiket Antrean Sekarang',
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 2. Tampilan Tab Cek Kuota (Rincian Alokasi Kuota Nelayan)
+  Widget _buildCekKuotaView(AsyncValue letterAsync, dynamic user) {
+    final letter = letterAsync.value;
+    final totalQuota = letter?.allocatedQuota ?? 120.0;
+    final remainingQuota = letter?.remainingQuota ?? 90.0;
+    final percent = totalQuota > 0 ? (remainingQuota / totalQuota).clamp(0.0, 1.0) : 0.75;
+    final barcode = letter?.barcodeNumber ?? 'REK-DKP-2026-084';
+
+    return Column(
+      key: const ValueKey<int>(1),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Kartu Sisa Kuota Nelayan
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0FDF4),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFBBF7D0)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.speed_rounded, color: Color(0xFF16A34A), size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        'Sisa Kuota Solar Anda',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF166534),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFDCFCE7),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${(percent * 100).toInt()}% Tersedia',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF16A34A),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    '${remainingQuota.toInt()}',
+                    style: const TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF166534),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Liter tersisa dari total alokasi ${totalQuota.toInt()} L/Bulan',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF15803D),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: percent,
+                  minHeight: 8,
+                  backgroundColor: const Color(0xFFDCFCE7),
+                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF16A34A)),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        // Grid Rincian Rekomendasi
+        Row(
+          children: [
+            Expanded(
+              child: _buildSelectorBox(
+                icon: Icons.assignment_outlined,
+                label: 'Surat Rekomendasi',
+                value: barcode,
+                valueColor: const Color(0xFF0F2B48),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildSelectorBox(
+                icon: Icons.calendar_month_outlined,
+                label: 'Masa Berlaku',
+                value: 's/d 31 Des 2026',
+                valueColor: const Color(0xFF16A34A),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 10),
+
+        // Info Jatah Per Melaut
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF0284C7)),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Maksimal 30 Liter per hari sesuai kapasitas mesin 10 PK KM Bintang Laut.',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF334155),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        // Tombol Cek Detail di Profil
+        SizedBox(
+          height: 48,
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () {
+              ref.read(bottomNavIndexProvider.notifier).setIndex(2); // Pindah ke Profil
+            },
+            icon: const Icon(Icons.person_outline_rounded, size: 18),
+            label: const Text(
+              'Buka Rincian Akun & Kapal',
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF0F2B48),
+              side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 3. Tampilan Tab Info SPBN (Informasi Operasional & Pompa SPBN)
+  Widget _buildInfoSpbnView(AsyncValue stationAsync, SiAntriState siantriState) {
+    final station = stationAsync.value;
+    final isOpen = station?.isOpen ?? true;
+    final stock = siantriState.tankStockLiters;
+    final capacity = siantriState.tankCapacityLiters;
+
+    return Column(
+      key: const ValueKey<int>(2),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Status Buka SPBN
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF0F9FF),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFBAE6FD)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF0284C7),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.local_gas_station_rounded, color: Colors.white, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'SPBN 54.693.01 Branta Pesisir',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F2B48),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isOpen ? 'Buka Setiap Hari • 06:00 - 18:00 WIB' : 'Tutup Sementara',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: isOpen ? const Color(0xFF16A34A) : const Color(0xFFDC2626),
+                      ),
+                    ),
+                    const Text(
+                      'Dermaga Pelabuhan Branta, Pamekasan',
+                      style: TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        // Dua Baris Info: Stok Tangki & Kondisi Pompa
+        Row(
+          children: [
+            Expanded(
+              child: _buildSelectorBox(
+                icon: Icons.water_drop_outlined,
+                label: 'Stok Solar Tangki',
+                value: '${(stock / 1000).toStringAsFixed(1)}k / ${(capacity / 1000).toInt()}k L',
+                valueColor: const Color(0xFF0F2B48),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildSelectorBox(
+                icon: Icons.electrical_services_rounded,
+                label: 'Dispenser Aktif',
+                value: '2 Pompa Normal',
+                valueColor: const Color(0xFF16A34A),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 10),
+
+        // Petugas Jaga
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.support_agent_rounded, size: 18, color: Color(0xFF0F2B48)),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Petugas Operator: Bpk. Sugiono & Tim SPBN Branta',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF334155),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        // Tombol Kontak Bantuan SPBN
+        SizedBox(
+          height: 48,
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Layanan SPBN Branta: Siap melayani pengisian BBM solar nelayan.'),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            },
+            icon: const Icon(Icons.phone_in_talk_rounded, size: 18),
+            label: const Text(
+              'Bantuan Operasional SPBN',
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF0F2B48),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
