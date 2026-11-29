@@ -174,11 +174,14 @@ class MainNavigationShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final role = ref.watch(appRoleProvider);
+    final authState = ref.watch(authNotifierProvider);
+    final user = authState.currentUser;
+    // Hak akses tegas: operator membuka OperatorPanelScreen, nelayan hanya membuka antarmuka nelayan
+    final isOperator = user?.isOperator ?? (ref.watch(appRoleProvider) == UserRole.operator);
     final rawIndex = ref.watch(bottomNavIndexProvider);
     final currentIndex = rawIndex.clamp(0, _screens.length - 1);
 
-    if (role == UserRole.operator) {
+    if (isOperator) {
       return const OperatorPanelScreen();
     }
 

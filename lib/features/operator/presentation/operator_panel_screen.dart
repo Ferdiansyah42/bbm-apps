@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/motion_card.dart';
-import '../../../core/widgets/role_switcher_pill.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../settings/providers/settings_provider.dart';
@@ -247,15 +246,6 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Ribbon Pengalih Peran Cepat (Lega & Nyaman)
-            const MotionCard(
-              index: 0,
-              enableHover: false,
-              child: RoleSwitcherPill(isExpanded: true),
-            ),
-
-            const SizedBox(height: 14),
-
             // ==========================================
             // 1. RINGKASAN ATAS: STATUS TANGKI & ANTREAN OPERATOR
             // ==========================================

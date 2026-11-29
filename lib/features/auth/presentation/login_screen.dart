@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/google_logo_icon.dart';
+import '../../siantri_solar/models/siantri_models.dart';
+import '../../siantri_solar/providers/siantri_provider.dart';
 import '../providers/auth_provider.dart';
 import 'register_screen.dart';
 
@@ -38,7 +40,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     if (!mounted) return;
 
-    if (!success) {
+    if (success) {
+      final user = ref.read(authNotifierProvider).currentUser;
+      if (user != null && user.isOperator) {
+        ref.read(appRoleProvider.notifier).setRole(UserRole.operator);
+      } else {
+        ref.read(appRoleProvider.notifier).setRole(UserRole.fisherman);
+      }
+    } else {
       final error = ref.read(authNotifierProvider).errorMessage ??
           'Login gagal. Silakan periksa kembali.';
       ScaffoldMessenger.of(context).showSnackBar(
@@ -52,10 +61,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _demoLoginNelayan() {
+    ref.read(appRoleProvider.notifier).setRole(UserRole.fisherman);
     ref.read(authNotifierProvider.notifier).demoLoginNelayan();
   }
 
   void _demoLoginOperator() {
+    ref.read(appRoleProvider.notifier).setRole(UserRole.operator);
     ref.read(authNotifierProvider.notifier).demoLoginOperator();
   }
 

@@ -6,7 +6,6 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/navigation_provider.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/motion_card.dart';
-import '../../../core/widgets/role_switcher_pill.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../settings/models/spbn_settings.dart';
 import '../../settings/presentation/settings_screen.dart';
@@ -405,17 +404,6 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ==========================================
-            // RIBBON PENGALIH PERAN CEPAT (PROMINENT & LEGA)
-            // ==========================================
-            const MotionCard(
-              index: 0,
-              enableHover: false,
-              child: RoleSwitcherPill(isExpanded: true),
-            ),
-
-            const SizedBox(height: 12),
-
             // ==========================================
             // 0. GREETING & STATUS DERMAGA PESISIR (HUMAN TOUCH)
             // ==========================================

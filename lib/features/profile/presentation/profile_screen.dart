@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/repositories/mock_spbn_repository.dart';
-import '../../../core/widgets/role_switcher_pill.dart';
 import '../../auth/providers/auth_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -110,14 +109,6 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // Role Switcher Pill (Bisa beralih peran cepat untuk pengujian)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: RoleSwitcherPill(),
             ),
 
             const SizedBox(height: 16),
