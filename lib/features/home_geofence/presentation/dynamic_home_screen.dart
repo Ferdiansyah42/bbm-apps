@@ -184,7 +184,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                         child: _selectedTabSegment == 0
                             ? _buildAmbilAntreanView(displayName)
                             : _selectedTabSegment == 1
-                                ? _buildCekKuotaView(letterAsync, user)
+                                ? _buildCekKuotaView(letterAsync, user, siantriState)
                                 : _buildInfoSpbnView(stationAsync, siantriState),
                       ),
                     ],
@@ -545,7 +545,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
   }
 
   /// 2. Tampilan Tab Cek Kuota (Rincian Alokasi Kuota Nelayan)
-  Widget _buildCekKuotaView(AsyncValue letterAsync, dynamic user) {
+  Widget _buildCekKuotaView(AsyncValue letterAsync, dynamic user, SiAntriState siantriState) {
     final letter = letterAsync.value;
     final totalQuota = letter?.allocatedQuota ?? 120.0;
     final remainingQuota = letter?.remainingQuota ?? 90.0;
@@ -755,74 +755,106 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
 
         const SizedBox(height: 12),
 
-        // Kartu Akses Cepat Struk Transaksi Terakhir
+        // ==========================================
+        // DAFTAR RIWAYAT PENGISIAN & STRUK DIGITAL (DI DALAM CEK KUOTA)
+        // ==========================================
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFFEFF6FF),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFBFDBFE)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF0284C7),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 18),
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0F2B48).withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Struk Pengisian Terakhir',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF0F2B48),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.history_edu_rounded, color: Color(0xFF0F2B48), size: 19),
+                      SizedBox(width: 8),
+                      Text(
+                        'Riwayat Pengisian & Struk',
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF0F2B48),
+                        ),
                       ),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    SizedBox(height: 1),
-                    Text(
-                      '28 Nov 2026 • 30 Liter • Rp 204.000',
+                    child: const Text(
+                      'Bulan Ini',
                       style: TextStyle(
                         fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
                         color: Color(0xFF0284C7),
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ],
-                ),
-              ),
-              ElevatedButton.icon(
-                onPressed: () {
-                  DigitalReceiptSheet.show(
-                    context,
-                    transactionId: 'TRX-20261128-014',
-                    queueNumber: '#A-014',
-                    fishermanName: user?.nama ?? "Moh. Syafi'i",
-                    boatName: 'KM Bintang Laut (< 5 GT)',
-                    recommendationNumber: barcode,
-                    liters: 30.0,
-                    quotaBefore: totalQuota,
-                    remainingQuota: remainingQuota,
-                  );
-                },
-                icon: const Icon(Icons.receipt_outlined, size: 14),
-                label: const Text('Lihat Struk', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F2B48),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  visualDensity: VisualDensity.compact,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
                   ),
-                ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Transaksi 1: 28 Nov 2026 (Terbaru)
+              _buildHistoryReceiptItem(
+                context: context,
+                txId: 'TRX-20261128-014',
+                queueNum: '#A-014',
+                dateStr: '28 Nov 2026 • 08:35 WIB',
+                liters: 30.0,
+                fishermanName: user?.nama ?? "Moh. Syafi'i",
+                boatName: 'KM Bintang Laut (< 5 GT)',
+                barcode: barcode,
+                quotaBefore: 120.0,
+                remainingQuota: 90.0,
+              ),
+
+              const SizedBox(height: 8),
+
+              // Transaksi 2: 21 Nov 2026
+              _buildHistoryReceiptItem(
+                context: context,
+                txId: 'TRX-20261121-009',
+                queueNum: '#A-009',
+                dateStr: '21 Nov 2026 • 07:45 WIB',
+                liters: 30.0,
+                fishermanName: user?.nama ?? "Moh. Syafi'i",
+                boatName: 'KM Bintang Laut (< 5 GT)',
+                barcode: barcode,
+                quotaBefore: 150.0,
+                remainingQuota: 120.0,
+              ),
+
+              const SizedBox(height: 8),
+
+              // Transaksi 3: 14 Nov 2026
+              _buildHistoryReceiptItem(
+                context: context,
+                txId: 'TRX-20261114-003',
+                queueNum: '#A-003',
+                dateStr: '14 Nov 2026 • 08:10 WIB',
+                liters: 30.0,
+                fishermanName: user?.nama ?? "Moh. Syafi'i",
+                boatName: 'KM Bintang Laut (< 5 GT)',
+                barcode: barcode,
+                quotaBefore: 180.0,
+                remainingQuota: 150.0,
               ),
             ],
           ),
@@ -1459,6 +1491,116 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: isSelected ? const Color(0xFF166534) : const Color(0xFF475569),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryReceiptItem({
+    required BuildContext context,
+    required String txId,
+    required String queueNum,
+    required String dateStr,
+    required double liters,
+    required String fishermanName,
+    required String boatName,
+    required String barcode,
+    required double quotaBefore,
+    required double remainingQuota,
+  }) {
+    return InkWell(
+      onTap: () {
+        DigitalReceiptSheet.show(
+          context,
+          transactionId: txId,
+          queueNumber: queueNum,
+          fishermanName: fishermanName,
+          boatName: boatName,
+          recommendationNumber: barcode,
+          liters: liters,
+          quotaBefore: quotaBefore,
+          remainingQuota: remainingQuota,
+        );
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8FAFC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: const Color(0xFFDCFCE7),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.check_circle_outline_rounded, color: Color(0xFF16A34A), size: 18),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        queueNum,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF0F2B48),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '• ${liters.toInt()} L Bio Solar',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF166534),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    dateStr,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F2B48),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.receipt_long_rounded, color: Colors.white, size: 12),
+                  SizedBox(width: 4),
+                  Text(
+                    'Struk',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
