@@ -349,7 +349,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         const Text(
-                          'Kapasitas Kuota',
+                          'Jumlah Diambil',
                           style: TextStyle(
                             fontSize: 11,
                             color: Color(0xFF64748B),
@@ -375,7 +375,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                           ),
                         ),
                         const Text(
-                          'Mesin 10 PK Maksimal',
+                          'Jatah Max 30L / Hari',
                           style: TextStyle(
                             fontSize: 10,
                             color: Color(0xFF64748B),
@@ -536,6 +536,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
     final letter = letterAsync.value;
     final totalQuota = letter?.allocatedQuota ?? 120.0;
     final remainingQuota = letter?.remainingQuota ?? 90.0;
+    final usedQuota = (totalQuota - remainingQuota).clamp(0.0, totalQuota);
     final percent = totalQuota > 0 ? (remainingQuota / totalQuota).clamp(0.0, 1.0) : 0.75;
     final barcode = letter?.barcodeNumber ?? 'REK-DKP-2026-084';
 
@@ -559,12 +560,12 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.speed_rounded, color: Color(0xFF16A34A), size: 20),
+                      Icon(Icons.local_gas_station_rounded, color: Color(0xFF16A34A), size: 20),
                       SizedBox(width: 8),
                       Text(
-                        'Sisa Kuota Solar Anda',
+                        'Sisa Kuota Bulanan Solar Anda',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF166534),
                         ),
@@ -588,7 +589,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
@@ -596,18 +597,30 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                   Text(
                     '${remainingQuota.toInt()}',
                     style: const TextStyle(
-                      fontSize: 32,
+                      fontSize: 34,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFF166534),
+                      letterSpacing: -0.5,
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    'Liter tersisa dari total alokasi ${totalQuota.toInt()} L/Bulan',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF15803D),
-                      fontWeight: FontWeight.w600,
+                  const Text(
+                    'Liter',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF166534),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'dari jatah subsidi ${totalQuota.toInt()} L bulan ini',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF15803D),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -622,6 +635,28 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                   valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF16A34A)),
                 ),
               ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Sudah Terpakai: ${usedQuota.toInt()} L',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: Color(0xFF15803D),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    'Sisa Bisa Dibeli: ${remainingQuota.toInt()} L',
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: Color(0xFF166534),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -634,7 +669,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             Expanded(
               child: _buildSelectorBox(
                 icon: Icons.assignment_outlined,
-                label: 'Surat Rekomendasi',
+                label: 'Surat Rekomendasi DKP',
                 value: barcode,
                 valueColor: const Color(0xFF0F2B48),
               ),
@@ -643,7 +678,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             Expanded(
               child: _buildSelectorBox(
                 icon: Icons.calendar_month_outlined,
-                label: 'Masa Berlaku',
+                label: 'Masa Berlaku Izin',
                 value: 's/d 31 Des 2026',
                 valueColor: const Color(0xFF16A34A),
               ),
@@ -653,7 +688,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
 
         const SizedBox(height: 10),
 
-        // Info Jatah Per Melaut
+        // Info Jatah Per Melaut & Edukasi Kuota
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
@@ -661,25 +696,51 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
-          child: const Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF0284C7)),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Maksimal 30 Liter per hari sesuai kapasitas mesin 10 PK KM Bintang Laut.',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: Color(0xFF334155),
-                    fontWeight: FontWeight.w500,
+              const Row(
+                children: [
+                  Icon(Icons.check_circle_outline_rounded, size: 16, color: Color(0xFF16A34A)),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Batas Pembelian: Maksimal 30 Liter per hari (Mesin 10 PK KM Bintang Laut).',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF334155),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
-                ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Divider(color: Color(0xFFE2E8F0), height: 1),
+              const SizedBox(height: 8),
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFF0284C7)),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '💡 Catatan: Jatah solar subsidi ini akan terpotong otomatis setiap kali Anda selesai mengisi di SPBN, dan diisi ulang otomatis pada tanggal 1 setiap bulan.',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: Color(0xFF64748B),
+                        fontWeight: FontWeight.w500,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
 
         // Tombol Cek Detail di Profil
         SizedBox(
@@ -691,8 +752,8 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             },
             icon: const Icon(Icons.person_outline_rounded, size: 18),
             label: const Text(
-              'Buka Rincian Akun & Kapal',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+              'Buka Rincian Akun & Kapal Nelayan',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
             ),
             style: OutlinedButton.styleFrom(
               foregroundColor: const Color(0xFF0F2B48),
