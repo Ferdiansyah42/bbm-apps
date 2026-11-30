@@ -53,9 +53,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           'Login gagal. Silakan periksa kembali.';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error),
+          content: Row(
+            children: [
+              const Icon(LucideIcons.circleAlert, color: Colors.white, size: 20),
+              const SizedBox(width: 10),
+              Expanded(child: Text(error)),
+            ],
+          ),
           backgroundColor: AppColors.danger,
           behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
     }
@@ -74,10 +81,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void _simulateGoogleLogin() {
     ref.read(authNotifierProvider.notifier).simulateGoogleLoginNelayan();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Berhasil masuk dengan Google: nelayan@gmail.com'),
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(LucideIcons.circleCheck, color: Colors.white, size: 20),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text('Berhasil masuk dengan Google: nelayan@gmail.com'),
+            ),
+          ],
+        ),
         backgroundColor: AppColors.success,
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
@@ -213,6 +229,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       horizontal: 18,
                                       vertical: 15,
                                     ),
+                                    prefixIcon: Icon(
+                                      LucideIcons.mail,
+                                      color: Color(0xFF64748B),
+                                      size: 19,
+                                    ),
                                   ),
                                   validator: (val) {
                                     if (val == null || val.trim().isEmpty) {
@@ -269,6 +290,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 18,
                                       vertical: 15,
+                                    ),
+                                    prefixIcon: const Icon(
+                                      LucideIcons.lock,
+                                      color: Color(0xFF64748B),
+                                      size: 19,
                                     ),
                                     suffixIcon: IconButton(
                                       icon: Icon(
@@ -338,13 +364,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       borderRadius: BorderRadius.circular(26),
                                     ),
                                   ),
-                                  child: Text(
-                                    authState.isLoading ? 'Memverifikasi...' : 'Login',
-                                    style: const TextStyle(
-                                      fontSize: 15.5,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.4,
-                                    ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        authState.isLoading
+                                            ? 'Memverifikasi...'
+                                            : 'Login',
+                                        style: const TextStyle(
+                                          fontSize: 15.5,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.4,
+                                        ),
+                                      ),
+                                      if (!authState.isLoading) ...[
+                                        const SizedBox(width: 8),
+                                        const Icon(
+                                          LucideIcons.arrowRight,
+                                          size: 18,
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
                               ),

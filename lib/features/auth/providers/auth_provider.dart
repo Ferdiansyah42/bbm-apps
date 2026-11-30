@@ -160,6 +160,25 @@ class AuthNotifier extends Notifier<AuthState> {
     return true;
   }
 
+  /// Memperbarui informasi kapal dan rekomendasi DKP nelayan yang sedang aktif
+  void updateCurrentUserBoatInfo({
+    required String nomorRekomendasi,
+    required String kapasitasMesin,
+  }) {
+    if (state.currentUser == null) return;
+    final updated = state.currentUser!.copyWith(
+      nomorRekomendasi: nomorRekomendasi,
+      kapasitasMesin: kapasitasMesin,
+    );
+    final updatedList = state.registeredAccounts.map((acc) {
+      return acc.id == updated.id ? updated : acc;
+    }).toList();
+    state = state.copyWith(
+      currentUser: updated,
+      registeredAccounts: updatedList,
+    );
+  }
+
   void demoLoginNelayan() {
     final demo = state.registeredAccounts.firstWhere((acc) => acc.isNelayan);
     state = state.copyWith(
