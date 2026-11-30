@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/navigation_provider.dart';
@@ -157,7 +158,7 @@ class DigitalPassScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Panduan Pindai QR',
-            icon: const Icon(Icons.help_outline_rounded),
+            icon: const Icon(LucideIcons.circleHelp, size: 22.0),
             onPressed: () {
               showDialog(
                 context: context,
@@ -239,7 +240,7 @@ class DigitalPassScreen extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(
-                          Icons.verified_rounded,
+                          LucideIcons.badgeCheck,
                           color: AppColors.primary,
                           size: 20,
                         ),
@@ -285,7 +286,7 @@ class DigitalPassScreen extends ConsumerWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.hourglass_top_rounded, color: Color(0xFFD97706), size: 12),
+                      Icon(LucideIcons.hourglass, color: Color(0xFFD97706), size: 12),
                       SizedBox(width: 4),
                       Text(
                         'MENUNGGU',
@@ -437,7 +438,7 @@ class DigitalPassScreen extends ConsumerWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _showEnlargedQrDialog(context, ticket),
-                    icon: const Icon(Icons.fullscreen_rounded, size: 18),
+                    icon: const Icon(LucideIcons.maximize2, size: 18.0),
                     label: const Text('Perbesar QR'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primary,
@@ -451,7 +452,7 @@ class DigitalPassScreen extends ConsumerWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _confirmCancelTicket(context, ref, ticket),
-                    icon: const Icon(Icons.cancel_outlined, size: 18),
+                    icon: const Icon(LucideIcons.circleX, size: 18.0),
                     label: const Text('Batal Antre'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.danger,
@@ -497,7 +498,7 @@ class DigitalPassScreen extends ConsumerWidget {
               shape: BoxShape.circle,
             ),
             child: const Icon(
-              Icons.confirmation_number_outlined,
+              LucideIcons.ticket,
               size: 54,
               color: AppColors.primary,
             ),
@@ -530,7 +531,7 @@ class DigitalPassScreen extends ConsumerWidget {
                 // Berpindah kembali ke tab Beranda ("SiAntri") indeks 0
                 ref.read(bottomNavIndexProvider.notifier).setIndex(0);
               },
-              icon: const Icon(Icons.local_gas_station_rounded),
+              icon: const Icon(LucideIcons.fuel, size: 20.0),
               label: const Text(
                 'Daftar di Menu SiAntri',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),

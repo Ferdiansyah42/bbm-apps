@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/models/models.dart';
@@ -20,7 +21,7 @@ class HistoryScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Segarkan Riwayat',
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(LucideIcons.rotateCw, size: 22.0),
             onPressed: () {
               ref.invalidate(transactionHistoryProvider);
             },
@@ -59,7 +60,7 @@ class HistoryScreen extends ConsumerWidget {
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
-                          Icons.cloud_off_rounded,
+                          LucideIcons.cloudOff,
                           size: 36,
                           color: AppColors.warning,
                         ),
@@ -88,7 +89,7 @@ class HistoryScreen extends ConsumerWidget {
                           ref.read(useMockRepositoryProvider.notifier).setMock(true);
                           ref.invalidate(transactionHistoryProvider);
                         },
-                        icon: const Icon(Icons.play_circle_outline_rounded, size: 18),
+                        icon: const Icon(LucideIcons.playCircle, size: 18),
                         label: const Text('Beralih ke Data Simulasi'),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.primary,
@@ -115,7 +116,7 @@ class HistoryScreen extends ConsumerWidget {
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
-                          Icons.receipt_long_outlined,
+                          LucideIcons.receipt,
                           size: 40,
                           color: AppColors.textMuted,
                         ),
@@ -199,8 +200,8 @@ class HistoryScreen extends ConsumerWidget {
                         ),
                         child: Icon(
                           isAnomaly
-                              ? Icons.warning_amber_rounded
-                              : Icons.local_gas_station_rounded,
+                              ? LucideIcons.triangleAlert
+                              : LucideIcons.fuel,
                           size: 18,
                           color: isAnomaly ? AppColors.danger : AppColors.primary,
                         ),
@@ -305,7 +306,7 @@ class HistoryScreen extends ConsumerWidget {
                     Row(
                       children: [
                         const Icon(
-                          Icons.psychology_alt_rounded,
+                          LucideIcons.brain,
                           size: 16,
                           color: AppColors.danger,
                         ),

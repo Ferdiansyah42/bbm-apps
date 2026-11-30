@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -112,7 +113,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                           alignment: Alignment.center,
                           children: [
                             const Icon(
-                              Icons.notifications_none_rounded,
+                              LucideIcons.bell,
                               color: Colors.white,
                               size: 22,
                             ),
@@ -341,7 +342,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.location_on_outlined, size: 13, color: Color(0xFF64748B)),
+                        Icon(LucideIcons.mapPin, size: 14, color: Color(0xFF64748B)),
                         SizedBox(width: 4),
                         Text(
                           'SPBN Tujuan',
@@ -418,7 +419,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                           ),
                           SizedBox(width: 3),
                           Icon(
-                            Icons.keyboard_arrow_down_rounded,
+                            LucideIcons.chevronDown,
                             size: 15,
                             color: Color(0xFF0284C7),
                           ),
@@ -489,7 +490,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
           children: [
             Expanded(
               child: _buildSelectorBox(
-                icon: Icons.calendar_today_rounded,
+                icon: LucideIcons.calendar,
                 label: 'Tanggal Ambil',
                 value: 'Hari Ini, 28 Nov',
                 hasDropdown: true,
@@ -498,7 +499,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: _buildSelectorBox(
-                icon: Icons.access_time_rounded,
+                icon: LucideIcons.clock,
                 label: 'Sesi Antrean',
                 value: _selectedSession,
                 hasDropdown: true,
@@ -521,7 +522,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
           children: [
             Expanded(
               child: _buildSelectorBox(
-                icon: Icons.directions_boat_rounded,
+                icon: LucideIcons.ship,
                 label: 'Kapal Nelayan',
                 value: 'KM Bintang Laut',
               ),
@@ -529,7 +530,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: _buildSelectorBox(
-                icon: Icons.verified_rounded,
+                icon: LucideIcons.badgeCheck,
                 label: 'Surat Rekomendasi',
                 value: 'Aktif DKP 2026',
                 valueColor: const Color(0xFF16A34A),
@@ -587,7 +588,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             child: const Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.confirmation_number_outlined, size: 20),
+                Icon(LucideIcons.ticket, size: 20),
                 SizedBox(width: 8),
                 Text(
                   'Ambil Tiket Antrean Sekarang',
@@ -634,7 +635,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.local_gas_station_rounded, color: Color(0xFF16A34A), size: 20),
+                      Icon(LucideIcons.fuel, color: Color(0xFF16A34A), size: 20),
                       SizedBox(width: 8),
                       Text(
                         'Sisa Kuota Bulanan Solar Anda',
@@ -742,7 +743,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
           children: [
             Expanded(
               child: _buildSelectorBox(
-                icon: Icons.assignment_outlined,
+                icon: LucideIcons.fileText,
                 label: 'Surat Rekomendasi DKP',
                 value: barcode,
                 valueColor: const Color(0xFF0F2B48),
@@ -751,7 +752,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: _buildSelectorBox(
-                icon: Icons.calendar_month_outlined,
+                icon: LucideIcons.calendarDays,
                 label: 'Masa Berlaku Izin',
                 value: 's/d 31 Des 2026',
                 valueColor: const Color(0xFF16A34A),
@@ -775,7 +776,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.check_circle_outline_rounded, size: 16, color: Color(0xFF16A34A)),
+                  Icon(LucideIcons.circleCheck, size: 16, color: Color(0xFF16A34A)),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -795,7 +796,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
               const Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFF0284C7)),
+                  Icon(LucideIcons.info, size: 16, color: Color(0xFF0284C7)),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -841,7 +842,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.history_edu_rounded, color: Color(0xFF0F2B48), size: 19),
+                      Icon(LucideIcons.receipt, color: Color(0xFF0F2B48), size: 19),
                       SizedBox(width: 8),
                       Text(
                         'Riwayat Pengisian & Struk',
@@ -1018,7 +1019,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
           children: [
             Expanded(
               child: _buildSelectorBox(
-                icon: Icons.water_drop_outlined,
+                icon: LucideIcons.droplet,
                 label: 'Stok Solar Tangki',
                 value: '${(stock / 1000).toStringAsFixed(1)}k / ${(capacity / 1000).toInt()}k L',
                 valueColor: const Color(0xFF0F2B48),
@@ -1027,7 +1028,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: _buildSelectorBox(
-                icon: Icons.electrical_services_rounded,
+                icon: LucideIcons.zap,
                 label: 'Dispenser Aktif',
                 value: '2 Pompa Normal',
                 valueColor: const Color(0xFF16A34A),
@@ -1048,7 +1049,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
           ),
           child: const Row(
             children: [
-              Icon(Icons.support_agent_rounded, size: 18, color: Color(0xFF0F2B48)),
+              Icon(LucideIcons.headset, size: 18, color: Color(0xFF0F2B48)),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -1079,7 +1080,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                 ),
               );
             },
-            icon: const Icon(Icons.phone_in_talk_rounded, size: 18),
+            icon: const Icon(LucideIcons.phone, size: 18),
             label: const Text(
               'Bantuan Operasional SPBN',
               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
@@ -1135,7 +1136,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
               shape: BoxShape.circle,
             ),
             child: Icon(
-              isInside ? Icons.radar_rounded : Icons.location_off_rounded,
+              isInside ? LucideIcons.radar : LucideIcons.mapPinOff,
               color: isInside ? const Color(0xFF16A34A) : const Color(0xFFD97706),
               size: 24,
             ),
@@ -1200,7 +1201,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.refresh_rounded, size: 20, color: Color(0xFF0F2B48)),
+                : const Icon(LucideIcons.rotateCw, size: 20, color: Color(0xFF0F2B48)),
           ),
         ],
       ),
@@ -1239,7 +1240,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                   color: const Color(0xFFFEF3C7),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.local_gas_station_rounded, size: 16, color: Color(0xFFD97706)),
+                child: const Icon(LucideIcons.fuel, size: 16, color: Color(0xFFD97706)),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -1336,7 +1337,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                   color: const Color(0xFFE0F2FE),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.groups_rounded, size: 16, color: Color(0xFF0284C7)),
+                child: const Icon(LucideIcons.users, size: 16, color: Color(0xFF0284C7)),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -1452,7 +1453,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                 const SizedBox(height: 16),
                 const Row(
                   children: [
-                    Icon(Icons.local_gas_station_rounded, color: Color(0xFF0F2B48), size: 22),
+                    Icon(LucideIcons.fuel, color: Color(0xFF0F2B48), size: 22),
                     SizedBox(width: 8),
                     Text(
                       'Pilih Jumlah Solar (Liter)',
@@ -1681,7 +1682,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.receipt_long_rounded, color: Colors.white, size: 12),
+                  Icon(LucideIcons.receipt, color: Colors.white, size: 12),
                   SizedBox(width: 4),
                   Text(
                     'Struk',
@@ -1821,7 +1822,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.directions_boat_rounded, color: Color(0xFF38BDF8), size: 16),
+                    Icon(LucideIcons.ship, color: Color(0xFF38BDF8), size: 16),
                     SizedBox(width: 8),
                     Text(
                       'SPBN BRANTA PESISIR',
@@ -1978,20 +1979,20 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          const Icon(Icons.circle, size: 7, color: Color(0xFF0284C7)),
+                          const Icon(Icons.circle_rounded, size: 7, color: Color(0xFF0284C7)),
                           Expanded(
                             child: LayoutBuilder(
                               builder: (context, constraints) {
                                 return const Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(Icons.directions_boat_rounded, size: 16, color: Color(0xFF0284C7)),
+                                    Icon(LucideIcons.ship, size: 16, color: Color(0xFF0284C7)),
                                   ],
                                 );
                               },
                             ),
                           ),
-                          const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: Color(0xFF0284C7)),
+                          const Icon(LucideIcons.chevronRight, size: 10, color: Color(0xFF0284C7)),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -2187,7 +2188,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                         ),
                       );
                     },
-                    icon: const Icon(Icons.fullscreen_rounded, size: 16),
+                    icon: const Icon(LucideIcons.maximize2, size: 16),
                     label: const Text('Buka Pas QR', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF0F2B48),
@@ -2201,7 +2202,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                 const SizedBox(width: 10),
                 OutlinedButton.icon(
                   onPressed: () => _confirmCancelTicket(context, ticket),
-                  icon: const Icon(Icons.cancel_outlined, size: 15),
+                  icon: const Icon(LucideIcons.circleX, size: 16),
                   label: const Text('Batalkan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFDC2626),
@@ -2228,9 +2229,9 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
       children: [
         Icon(
           isDone
-              ? Icons.check_circle_rounded
-              : (isCurrent ? Icons.radio_button_checked : Icons.radio_button_unchecked),
-          size: 13,
+              ? LucideIcons.circleCheck
+              : (isCurrent ? LucideIcons.circleDot : LucideIcons.circle),
+          size: 14,
           color: color,
         ),
         const SizedBox(width: 3),
@@ -2282,7 +2283,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
               shape: BoxShape.circle,
             ),
             child: const Icon(
-              Icons.confirmation_number_outlined,
+              LucideIcons.ticket,
               size: 32,
               color: Color(0xFF64748B),
             ),
@@ -2325,7 +2326,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                 color: Color(0xFFFEE2E2),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 20),
+              child: const Icon(LucideIcons.triangleAlert, color: Color(0xFFDC2626), size: 20),
             ),
             const SizedBox(width: 10),
             const Text('Batalkan Antrean?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),

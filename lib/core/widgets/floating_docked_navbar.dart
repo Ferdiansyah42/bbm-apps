@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class FloatingDockedNavBar extends StatelessWidget {
   final int currentIndex;
@@ -42,18 +43,21 @@ class FloatingDockedNavBar extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _buildAnimatedTab(
+                    context: context,
                     index: 0,
-                    icon: Icons.home_rounded,
+                    icon: LucideIcons.house,
                     label: 'Home',
                   ),
                   _buildAnimatedTab(
+                    context: context,
                     index: 1,
-                    icon: Icons.local_gas_station_rounded,
+                    icon: LucideIcons.fuel,
                     label: 'Antrean',
                   ),
                   _buildAnimatedTab(
+                    context: context,
                     index: 2,
-                    icon: Icons.person_rounded,
+                    icon: LucideIcons.user,
                     label: 'Profil',
                   ),
                 ],
@@ -82,10 +86,10 @@ class FloatingDockedNavBar extends StatelessWidget {
                 ],
               ),
               alignment: Alignment.center,
-              child: const Icon(
-                Icons.qr_code_scanner_rounded,
-                color: Colors.white,
-                size: 26,
+              child: Icon(
+                LucideIcons.scanQrCode,
+                color: Theme.of(context).colorScheme.onPrimary,
+                size: 24.0,
               ),
             ),
           ),
@@ -95,11 +99,13 @@ class FloatingDockedNavBar extends StatelessWidget {
   }
 
   Widget _buildAnimatedTab({
+    required BuildContext context,
     required int index,
     required IconData icon,
     required String label,
   }) {
     final isSelected = currentIndex == index;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return GestureDetector(
       onTap: () => onTabSelected(index),
@@ -112,7 +118,7 @@ class FloatingDockedNavBar extends StatelessWidget {
           vertical: 9,
         ),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0F2B48) : Colors.transparent,
+          color: isSelected ? colorScheme.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Row(
@@ -120,8 +126,8 @@ class FloatingDockedNavBar extends StatelessWidget {
           children: [
             Icon(
               icon,
-              size: 21,
-              color: isSelected ? Colors.white : const Color(0xFF64748B),
+              size: 24.0,
+              color: isSelected ? colorScheme.onPrimary : const Color(0xFF64748B),
             ),
             AnimatedCrossFade(
               firstChild: Padding(

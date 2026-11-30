@@ -34,8 +34,8 @@ class HomeDashboardScreen extends ConsumerWidget {
             Row(
               children: [
                 const Icon(
-                  Icons.location_pin,
-                  size: 12,
+                  Icons.location_on_rounded,
+                  size: 14,
                   color: AppColors.secondary,
                 ),
                 const SizedBox(width: 4),
@@ -787,7 +787,7 @@ class HomeDashboardScreen extends ConsumerWidget {
               children: [
                 ActionChip(
                   avatar: const Icon(
-                    Icons.location_on,
+                    Icons.location_on_rounded,
                     size: 16,
                     color: AppColors.success,
                   ),
@@ -806,7 +806,7 @@ class HomeDashboardScreen extends ConsumerWidget {
                 ),
                 ActionChip(
                   avatar: const Icon(
-                    Icons.wrong_location_outlined,
+                    Icons.wrong_location_rounded,
                     size: 16,
                     color: AppColors.danger,
                   ),
@@ -825,7 +825,7 @@ class HomeDashboardScreen extends ConsumerWidget {
                 ),
                 ActionChip(
                   avatar: const Icon(
-                    Icons.gpp_bad,
+                    Icons.gpp_bad_rounded,
                     size: 16,
                     color: AppColors.danger,
                   ),

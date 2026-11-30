@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/models/models.dart';
@@ -106,7 +107,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
         actions: [
           IconButton(
             tooltip: 'Segarkan Status Antrean',
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const Icon(LucideIcons.rotateCw, size: 22.0),
             onPressed: () {
               ref.read(activeQueueNotifierProvider.notifier).refreshQueue();
             },
@@ -156,7 +157,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.access_time_filled_rounded, size: 16, color: AppColors.success),
+                  Icon(LucideIcons.clock, size: 16, color: AppColors.success),
                   SizedBox(width: 6),
                   Text(
                     'MENUNGGU GILIRAN SPBN',
@@ -229,7 +230,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.check_circle_outline, size: 14, color: AppColors.textSecondary),
+                const Icon(LucideIcons.circleCheck, size: 14, color: AppColors.textSecondary),
                 const SizedBox(width: 4),
                 Text(
                   'Check-in: ${AppFormatters.formatTime(ticket.createdAt)} WIB',
@@ -240,7 +241,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
             const SizedBox(height: 20),
             OutlinedButton.icon(
               onPressed: () => _handleCancelQueue(ticket.id),
-              icon: const Icon(Icons.cancel_outlined, size: 18),
+              icon: const Icon(LucideIcons.circleX, size: 20.0),
               label: const Text('Batalkan Tiket Antrean'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.danger,
@@ -280,7 +281,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.confirmation_number_rounded,
+                LucideIcons.ticket,
                 size: 44,
                 color: canTakeQueue ? AppColors.success : AppColors.textMuted,
               ),
@@ -317,7 +318,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                   : const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.touch_app_rounded, size: 20),
+                        Icon(LucideIcons.pointer, size: 20),
                         SizedBox(width: 8),
                         Text(
                           'Ambil Nomor Antrean',
@@ -337,7 +338,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline, size: 16, color: AppColors.warning),
+                    const Icon(LucideIcons.info, size: 16, color: AppColors.warning),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -414,7 +415,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
     return Row(
       children: [
         Icon(
-          isSatisfied ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+          isSatisfied ? LucideIcons.circleCheck : LucideIcons.circle,
           color: isSatisfied ? AppColors.success : AppColors.textMuted,
           size: 20,
         ),

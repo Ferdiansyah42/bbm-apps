@@ -71,7 +71,8 @@ class AntrianSolarApp extends ConsumerWidget {
             fontWeight: FontWeight.w800,
             letterSpacing: 0.2,
           ),
-          iconTheme: IconThemeData(color: AppColors.primary),
+          iconTheme: IconThemeData(color: AppColors.primary, size: 24.0),
+          actionsIconTheme: IconThemeData(color: AppColors.primary, size: 24.0),
         ),
         cardTheme: CardThemeData(
           color: AppColors.surface,

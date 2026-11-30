@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/constants/app_colors.dart';
 
@@ -137,7 +138,7 @@ class DigitalReceiptSheet extends StatelessWidget {
               children: [
                 const Row(
                   children: [
-                    Icon(Icons.receipt_long_rounded, color: Color(0xFF0F2B48), size: 22),
+                    Icon(LucideIcons.receipt, color: Color(0xFF0F2B48), size: 22),
                     SizedBox(width: 8),
                     Text(
                       'Bukti Transaksi Resmi',
@@ -150,7 +151,7 @@ class DigitalReceiptSheet extends StatelessWidget {
                   ],
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 22),
+                  icon: const Icon(LucideIcons.x, color: Color(0xFF64748B), size: 22),
                   onPressed: () => Navigator.pop(context),
                   tooltip: 'Tutup',
                 ),
@@ -204,7 +205,7 @@ class DigitalReceiptSheet extends StatelessWidget {
                                       shape: BoxShape.circle,
                                     ),
                                     child: const Icon(
-                                      Icons.local_gas_station_rounded,
+                                      LucideIcons.fuel,
                                       color: Colors.white,
                                       size: 18,
                                     ),
@@ -242,7 +243,7 @@ class DigitalReceiptSheet extends StatelessWidget {
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.check_circle_rounded, color: Color(0xFF4ADE80), size: 13),
+                                    Icon(LucideIcons.circleCheck, color: Color(0xFF4ADE80), size: 13),
                                     SizedBox(width: 5),
                                     Text(
                                       'TRANSAKSI LUNAS & SAH',
@@ -411,7 +412,7 @@ class DigitalReceiptSheet extends StatelessWidget {
                               children: [
                                 const Row(
                                   children: [
-                                    Icon(Icons.pie_chart_outline_rounded, size: 15, color: Color(0xFF16A34A)),
+                                    Icon(LucideIcons.pieChart, size: 15, color: Color(0xFF16A34A)),
                                     SizedBox(width: 6),
                                     Text(
                                       'Sisa Jatah Kuota DKP Anda',
@@ -519,7 +520,7 @@ Waktu         : ${_formatDateTime(transactionTime)}
                                 ),
                               );
                             },
-                            icon: const Icon(Icons.copy_rounded, size: 17),
+                            icon: const Icon(LucideIcons.copy, size: 17),
                             label: const Text(
                               'Salin Bukti',
                               style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),

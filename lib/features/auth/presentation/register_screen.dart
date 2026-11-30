@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/google_logo_icon.dart';
@@ -143,7 +144,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       controller: _namaController,
                       hintText: "Contoh: Moh. Syafi'i",
                       labelText: 'Nama Lengkap Nelayan',
-                      icon: Icons.person_rounded,
+                      icon: LucideIcons.user,
                       validator: (val) {
                         if (val == null || val.trim().isEmpty) {
                           return 'Nama lengkap nelayan wajib diisi';
@@ -159,7 +160,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       controller: _emailController,
                       hintText: 'syafii.nelayan@gmail.com',
                       labelText: 'Alamat Email / Gmail',
-                      icon: Icons.mail_rounded,
+                      icon: LucideIcons.mail,
                       keyboardType: TextInputType.emailAddress,
                       validator: (val) {
                         if (val == null || val.trim().isEmpty) {
@@ -179,7 +180,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       controller: _noHpController,
                       hintText: 'Contoh: 081234567890',
                       labelText: 'Nomor Handphone / WhatsApp',
-                      icon: Icons.phone_rounded,
+                      icon: LucideIcons.phone,
                       keyboardType: TextInputType.phone,
                       validator: (val) {
                         if (val == null || val.trim().isEmpty) {
@@ -196,11 +197,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       controller: _rekomendasiController,
                       hintText: 'REK-DKP-2026-099',
                       labelText: 'Nomor Surat Rekomendasi DKP',
-                      icon: Icons.assignment_rounded,
+                      icon: LucideIcons.fileText,
                       textCapitalization: TextCapitalization.characters,
                       suffixAction: IconButton(
                         icon: const Icon(
-                          Icons.auto_fix_high_rounded,
+                          LucideIcons.sparkles,
                           color: AppColors.primary,
                           size: 20,
                         ),
@@ -243,9 +244,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           prefixIcon: Icon(
-                            Icons.directions_boat_rounded,
+                            LucideIcons.ship,
                             color: Color(0xFF334155),
-                            size: 22,
+                            size: 20,
                           ),
                         ),
                         items: kBoatEngineTiers.map((tier) {
@@ -307,10 +308,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           suffixIcon: IconButton(
                             icon: Icon(
                               _obscurePassword
-                                  ? Icons.lock_rounded
-                                  : Icons.lock_open_rounded,
+                                  ? LucideIcons.lock
+                                  : LucideIcons.lockOpen,
                               color: const Color(0xFF334155),
-                              size: 22,
+                              size: 20,
                             ),
                             onPressed: () {
                               setState(() {
@@ -530,7 +531,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
           suffixIcon:
               suffixAction ??
-              Icon(icon, color: const Color(0xFF334155), size: 22),
+              Icon(icon, color: const Color(0xFF334155), size: 20.0),
         ),
         validator: validator,
       ),

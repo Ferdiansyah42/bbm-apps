@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/repositories/mock_spbn_repository.dart';
@@ -18,7 +19,10 @@ class ProfileScreen extends ConsumerWidget {
     final name = user?.nama ?? fishermanAsync.value?.name ?? "Moh. Syafi'i";
     final email = user?.email ?? 'nelayan@gmail.com';
     final noHp = user?.noHp ?? '081234567890';
-    final noRekomendasi = user?.nomorRekomendasi ?? letterAsync.value?.barcodeNumber ?? 'REK-DKP-2026-084';
+    final noRekomendasi =
+        user?.nomorRekomendasi ??
+        letterAsync.value?.barcodeNumber ??
+        'REK-DKP-2026-084';
     final mesin = user?.kapasitasMesin ?? 'Mesin 10 PK - Maks. 30 Liter';
 
     final topPadding = MediaQuery.of(context).padding.top;
@@ -58,7 +62,11 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.logout_rounded, color: Colors.white70),
+                        icon: const Icon(
+                          LucideIcons.logOut,
+                          size: 24.0,
+                          color: Colors.white70,
+                        ),
                         tooltip: 'Keluar',
                         onPressed: () {
                           _showLogoutDialog(context, ref);
@@ -77,9 +85,9 @@ class ProfileScreen extends ConsumerWidget {
                       border: Border.all(color: Colors.white, width: 2),
                     ),
                     child: const Icon(
-                      Icons.person_rounded,
+                      LucideIcons.user,
                       color: Colors.white,
-                      size: 44,
+                      size: 40,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -93,7 +101,10 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF16A34A).withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(12),
@@ -141,11 +152,23 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                     ),
                     const Divider(height: 20),
-                    _buildInfoRow(Icons.email_outlined, 'Email', email),
-                    _buildInfoRow(Icons.phone_outlined, 'No. Handphone', noHp),
-                    _buildInfoRow(Icons.badge_outlined, 'No. Rekomendasi', noRekomendasi),
-                    _buildInfoRow(Icons.directions_boat_outlined, 'Kapal Nelayan', 'KM Bintang Laut (GT. 3)'),
-                    _buildInfoRow(Icons.speed_outlined, 'Spesifikasi Mesin', mesin),
+                    _buildInfoRow(LucideIcons.mail, 'Email', email),
+                    _buildInfoRow(LucideIcons.phone, 'No. Handphone', noHp),
+                    _buildInfoRow(
+                      LucideIcons.idCard,
+                      'No. Rekomendasi',
+                      noRekomendasi,
+                    ),
+                    _buildInfoRow(
+                      LucideIcons.ship,
+                      'Kapal Nelayan',
+                      'KM Bintang Laut (GT. 3)',
+                    ),
+                    _buildInfoRow(
+                      LucideIcons.gauge,
+                      'Spesifikasi Mesin',
+                      mesin,
+                    ),
                   ],
                 ),
               ),
@@ -184,7 +207,10 @@ class ProfileScreen extends ConsumerWidget {
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: const Color(0xFFDCFCE7),
                             borderRadius: BorderRadius.circular(8),
@@ -207,13 +233,18 @@ class ProfileScreen extends ConsumerWidget {
                         value: 0.75,
                         minHeight: 8,
                         backgroundColor: Color(0xFFE2E8F0),
-                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0284C7)),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFF0284C7),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),
                     const Text(
                       'Telah terpakai 30 L dari kuota alokasi bulanan 120 Liter.',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: Color(0xFF64748B),
+                      ),
                     ),
                   ],
                 ),
@@ -230,7 +261,11 @@ class ProfileScreen extends ConsumerWidget {
                 height: 48,
                 child: OutlinedButton.icon(
                   onPressed: () => _showLogoutDialog(context, ref),
-                  icon: const Icon(Icons.logout_rounded, size: 18, color: AppColors.danger),
+                  icon: const Icon(
+                    LucideIcons.logOut,
+                    size: 20.0,
+                    color: AppColors.danger,
+                  ),
                   label: const Text(
                     'Keluar dari Akun',
                     style: TextStyle(
@@ -260,7 +295,7 @@ class ProfileScreen extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: const Color(0xFF64748B)),
+          Icon(icon, size: 20.0, color: const Color(0xFF64748B)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -268,7 +303,10 @@ class ProfileScreen extends ConsumerWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF64748B),
+                  ),
                 ),
                 Text(
                   value,
@@ -292,7 +330,9 @@ class ProfileScreen extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text('Keluar Akun?'),
-        content: const Text('Apakah Anda yakin ingin keluar dari aplikasi SiAntri Solar?'),
+        content: const Text(
+          'Apakah Anda yakin ingin keluar dari aplikasi SiAntri Solar?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
@@ -306,7 +346,9 @@ class ProfileScreen extends ConsumerWidget {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.danger,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             child: const Text('Keluar'),
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../constants/app_colors.dart';
 import '../../features/siantri_solar/models/siantri_models.dart';
 import '../../features/siantri_solar/providers/siantri_provider.dart';
@@ -68,7 +69,7 @@ class RoleSwitcherPill extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.directions_boat_rounded,
+                      LucideIcons.ship,
                       size: isExpanded ? 16 : 14,
                       color: !isOperator ? Colors.white : const Color(0xFF64748B),
                     ),
@@ -127,7 +128,7 @@ class RoleSwitcherPill extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.local_gas_station_rounded,
+                      LucideIcons.fuel,
                       size: isExpanded ? 16 : 14,
                       color: isOperator ? Colors.white : const Color(0xFF64748B),
                     ),

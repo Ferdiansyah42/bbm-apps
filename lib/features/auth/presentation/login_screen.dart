@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/google_logo_icon.dart';
 import '../../siantri_solar/models/siantri_models.dart';
@@ -272,10 +273,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     suffixIcon: IconButton(
                                       icon: Icon(
                                         _obscurePassword
-                                            ? Icons.visibility_off_outlined
-                                            : Icons.visibility_outlined,
+                                            ? LucideIcons.eyeOff
+                                            : LucideIcons.eye,
                                         color: const Color(0xFF94A3B8),
-                                        size: 20,
+                                        size: 20.0,
                                       ),
                                       onPressed: () {
                                         setState(() {
@@ -458,8 +459,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     TextButton.icon(
                                       onPressed: _demoLoginNelayan,
                                       icon: const Icon(
-                                        Icons.directions_boat_rounded,
-                                        size: 13,
+                                        LucideIcons.ship,
+                                        size: 14,
                                       ),
                                       label: const Text(
                                         'Demo Nelayan',
@@ -484,8 +485,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     TextButton.icon(
                                       onPressed: _demoLoginOperator,
                                       icon: const Icon(
-                                        Icons.local_gas_station_rounded,
-                                        size: 13,
+                                        LucideIcons.fuel,
+                                        size: 14,
                                       ),
                                       label: const Text(
                                         'Demo Operator',

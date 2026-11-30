@@ -202,7 +202,7 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
         actions: [
           IconButton(
             tooltip: 'Pengaturan Geofence',
-            icon: const Icon(Icons.settings_outlined, color: Colors.white),
+            icon: const Icon(Icons.settings_rounded, size: 24.0, color: Colors.white),
             onPressed: () {
               Navigator.push(
                 context,
@@ -212,7 +212,7 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
           ),
           IconButton(
             tooltip: 'Keluar / Logout',
-            icon: const Icon(Icons.logout_rounded, color: Color(0xFFFCA5A5)),
+            icon: const Icon(Icons.logout_rounded, size: 24.0, color: Color(0xFFFCA5A5)),
             onPressed: () {
               showDialog(
                 context: context,
@@ -636,14 +636,14 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
               ),
               child: Column(
                 children: [
-                  _buildKeyValueRow('Nama Nelayan', serving.fishermanName, icon: Icons.person),
+                  _buildKeyValueRow('Nama Nelayan', serving.fishermanName, icon: Icons.person_rounded),
                   const SizedBox(height: 6),
-                  _buildKeyValueRow('Surat Rekomendasi', serving.recommendationNumber, icon: Icons.qr_code),
+                  _buildKeyValueRow('Surat Rekomendasi', serving.recommendationNumber, icon: Icons.qr_code_rounded),
                   const SizedBox(height: 6),
-                  _buildKeyValueRow('Kapasitas Mesin', serving.engineName, icon: Icons.directions_boat),
+                  _buildKeyValueRow('Kapasitas Mesin', serving.engineName, icon: Icons.directions_boat_rounded),
                   const SizedBox(height: 6),
                   _buildKeyValueRow('Volume Diisi', '${serving.liters.toInt()} Liter Solar',
-                      icon: Icons.water_drop, isHighlight: true),
+                      icon: Icons.water_drop_rounded, isHighlight: true),
                 ],
               ),
             ),
@@ -1081,7 +1081,7 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                             color: Color(0xFFDCFCE7),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.check, size: 14, color: Color(0xFF166534)),
+                          child: const Icon(Icons.check_rounded, size: 14, color: Color(0xFF166534)),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -1147,7 +1147,7 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
       children: [
         Row(
           children: [
-            Icon(icon, size: 13, color: AppColors.textMuted),
+            Icon(icon, size: 14, color: AppColors.textMuted),
             const SizedBox(width: 4),
             Text(key, style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
           ],
