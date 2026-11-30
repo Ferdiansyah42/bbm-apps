@@ -308,6 +308,26 @@ class SiAntriNotifier extends Notifier<SiAntriState> {
     return serving;
   }
 
+  /// OPERATOR: Memprioritaskan atau memanggil nomor antrean tertentu langsung ke Nozzle Dispenser
+  bool serveSpecificQueue(String queueNumber) {
+    final idx = state.liveQueues.indexWhere(
+      (q) => q.queueNumber.toUpperCase() == queueNumber.toUpperCase(),
+    );
+    if (idx == -1) return false;
+
+    final updated = state.liveQueues.map((q) {
+      if (q.queueNumber.toUpperCase() == queueNumber.toUpperCase()) {
+        return q.copyWith(status: 'SERVING', estimatedWaitTime: 'Sedang Dilayani');
+      } else if (q.isServing) {
+        return q.copyWith(status: 'WAITING', estimatedWaitTime: '~5 Menit');
+      }
+      return q;
+    }).toList();
+
+    state = state.copyWith(liveQueues: updated);
+    return true;
+  }
+
   /// OPERATOR: Mengubah status ketersediaan solar
   void setSolarStatus(SolarAvailabilityStatus newStatus) {
     state = state.copyWith(

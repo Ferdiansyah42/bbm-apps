@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/motion_card.dart';
@@ -27,35 +30,56 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
     super.dispose();
   }
 
-  void _checkTicketValidity(SiAntriState state) {
-    final query = _verifyController.text.trim().toUpperCase();
+  void _checkTicketValidity(SiAntriState state, [String? explicitQuery]) {
+    final query = (explicitQuery ?? _verifyController.text).trim().toUpperCase();
     if (query.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Ketik nomor antrean (SLR-XXX) atau nomor rekomendasi'),
+        SnackBar(
+          content: const Row(
+            children: [
+              Icon(LucideIcons.info, color: Colors.white, size: 18),
+              SizedBox(width: 8),
+              Text('Ketik atau pindai nomor antrean (SLR-XXX) / DKP'),
+            ],
+          ),
+          backgroundColor: AppColors.danger,
           behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
       return;
     }
 
-    // Cari di live queues
+    _verifyController.text = query;
+
+    // Bersihkan format QR jika membawa prefix SIANTRI-SPBN-MADURA:SLR-00X:REK-XXX:LITER
+    String cleanCode = query;
+    if (query.startsWith('SIANTRI-SPBN-MADURA:')) {
+      final parts = query.split(':');
+      if (parts.length >= 2) {
+        cleanCode = parts[1].toUpperCase();
+      }
+    }
+
+    // 1. Cari di live queues
     final inLive = state.liveQueues.where(
-      (q) => q.queueNumber.toUpperCase() == query ||
-             q.recommendationNumber.toUpperCase().contains(query),
+      (q) =>
+          q.queueNumber.toUpperCase() == cleanCode ||
+          q.recommendationNumber.toUpperCase().contains(cleanCode),
     ).firstOrNull;
 
-    // Cari di tiket aktif
+    // 2. Cari di tiket aktif pengguna
     final active = (state.currentTicket != null &&
-            (state.currentTicket!.queueNumber.toUpperCase() == query ||
-             state.currentTicket!.recommendationNumber.toUpperCase().contains(query)))
+            (state.currentTicket!.queueNumber.toUpperCase() == cleanCode ||
+                state.currentTicket!.recommendationNumber.toUpperCase().contains(cleanCode)))
         ? state.currentTicket
         : null;
 
-    // Cari di riwayat selesai
+    // 3. Cari di riwayat selesai hari ini
     final inHistory = state.completedTransactions.where(
-      (t) => t.queueNumber.toUpperCase() == query ||
-             t.recommendationNumber.toUpperCase().contains(query),
+      (t) =>
+          t.queueNumber.toUpperCase() == cleanCode ||
+          t.recommendationNumber.toUpperCase().contains(cleanCode),
     ).firstOrNull;
 
     if (inLive != null) {
@@ -64,17 +88,17 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
       setState(() {
         _verificationResult = {
           'isValid': true,
-          'statusText': inLive.isServing ? 'Sedang Dilayani di Nozzle' : 'Menunggu Giliran',
+          'statusText': inLive.isServing ? 'Sedang Dilayani di Nozzle' : 'Menunggu di Dermaga',
           'queueNumber': inLive.queueNumber,
           'fishermanName': inLive.fishermanName,
           'recommendation': inLive.recommendationNumber,
           'engineName': inLive.engineName,
           'liters': inLive.liters,
           'isAnomaly': isAnomaly,
-          'anomalyScore': isAnomaly ? 0.89 : 0.12,
+          'anomalyScore': isAnomaly ? 0.89 : 0.08,
           'anomalyMessage': isAnomaly
               ? 'Peringatan: Permintaan ${inLive.liters.toInt()}L melebihi kuota wajar ${inLive.engineName} ($engineMax L)!'
-              : 'Skor Anomali Normal: Data konsisten dengan profil kapal DKP.',
+              : 'Verifikasi Valid: Kuota sesuai rekomendasi DKP & kapasitas kapal.',
         };
       });
     } else if (active != null) {
@@ -90,10 +114,10 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
           'engineName': active.engineTier.name,
           'liters': active.requestedLiters,
           'isAnomaly': isAnomaly,
-          'anomalyScore': isAnomaly ? 0.89 : 0.12,
+          'anomalyScore': isAnomaly ? 0.89 : 0.08,
           'anomalyMessage': isAnomaly
               ? 'Peringatan: Permintaan melebihi kuota mesin kapal!'
-              : 'Skor Anomali Normal: Verifikasi sukses.',
+              : 'Verifikasi Valid: Tiket aktif dan siap dilayani.',
         };
       });
     } else if (inHistory != null) {
@@ -107,15 +131,15 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
           'engineName': inHistory.engineName,
           'liters': inHistory.liters,
           'isAnomaly': false,
-          'anomalyScore': 0.05,
-          'anomalyMessage': 'Transaksi telah dituntaskan pada ${inHistory.formattedTime}.',
+          'anomalyScore': 0.02,
+          'anomalyMessage': 'Transaksi telah selesai diverifikasi pada ${inHistory.formattedTime}.',
         };
       });
     } else {
       setState(() {
         _verificationResult = {
           'isValid': false,
-          'message': 'Tiket atau Barcode "$query" tidak ditemukan di SPBN ini.',
+          'message': 'Tiket atau Barcode "$cleanCode" tidak ditemukan di SPBN ini.',
         };
       });
     }
@@ -133,13 +157,23 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
   void _completeServing() {
     final tx = ref.read(siAntriProvider.notifier).completeCurrentServing();
     if (tx != null) {
+      HapticFeedback.heavyImpact();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Pengisian ${tx.liters.toInt()} L untuk ${tx.fishermanName} (${tx.queueNumber}) selesai diverifikasi!',
+          content: Row(
+            children: [
+              const Icon(LucideIcons.circleCheck, color: Colors.white, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Pengisian ${tx.liters.toInt()} L untuk ${tx.fishermanName} (${tx.queueNumber}) selesai!',
+                ),
+              ),
+            ],
           ),
           backgroundColor: AppColors.success,
           behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
     }
@@ -148,11 +182,21 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
   void _skipServing() {
     final skipped = ref.read(siAntriProvider.notifier).skipCurrentServing();
     if (skipped != null) {
+      HapticFeedback.mediumImpact();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Antrean ${skipped.queueNumber} dilewati. Antrean berikutnya dimajukan.'),
+          content: Row(
+            children: [
+              const Icon(LucideIcons.stepForward, color: Colors.white, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text('Antrean ${skipped.queueNumber} dilewati. Kapal berikutnya dimajukan.'),
+              ),
+            ],
+          ),
           backgroundColor: const Color(0xFFD97706),
           behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       );
     }
@@ -160,11 +204,36 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
 
   void _addStock() {
     ref.read(siAntriProvider.notifier).addTankStock(4000.0);
+    HapticFeedback.lightImpact();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Bongkar tangki sukses! Saldo solar SPBN bertambah +4.000 Liter.'),
-        backgroundColor: Color(0xFF0284C7),
+      SnackBar(
+        content: const Row(
+          children: [
+            Icon(LucideIcons.truck, color: Colors.white, size: 20),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text('Bongkar tangki sukses! Saldo solar SPBN bertambah +4.000 Liter.'),
+            ),
+          ],
+        ),
+        backgroundColor: const Color(0xFF0284C7),
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
+
+  void _openQrCameraScanner(BuildContext context, SiAntriState state) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => _QrScannerModal(
+        liveQueues: state.liveQueues,
+        activeTicket: state.currentTicket,
+        onCodeScanned: (scanned) {
+          _checkTicketValidity(state, scanned);
+        },
       ),
     );
   }
@@ -174,35 +243,51 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
     final state = ref.watch(siAntriProvider);
     final settings = ref.watch(settingsProvider);
     final serving = state.currentServingQueue;
+    final waitingQueues = state.liveQueues.where((q) => !q.isServing).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFF0F172A), // Dark maritime slate theme
       appBar: AppBar(
-        backgroundColor: const Color(0xFF0F172A), // Dark slate for operator
+        backgroundColor: const Color(0xFF0F172A),
         foregroundColor: Colors.white,
-        elevation: 2,
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        elevation: 0,
+        centerTitle: false,
+        title: Row(
           children: [
-            Text(
-              'Panel Operator SPBN',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                color: Colors.white,
-                letterSpacing: 0.5,
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0284C7).withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.5)),
               ),
+              child: const Icon(LucideIcons.fuel, color: Color(0xFF38BDF8), size: 18),
             ),
-            Text(
-              'Pengawas & Petugas Dispenser',
-              style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8)),
+            const SizedBox(width: 10),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'PANEL OPERATOR SPBN',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                Text(
+                  'Sistem Kendali Dispenser & Validasi Kuota',
+                  style: TextStyle(fontSize: 10.5, color: Color(0xFF94A3B8)),
+                ),
+              ],
             ),
           ],
         ),
         actions: [
           IconButton(
             tooltip: 'Pengaturan Geofence',
-            icon: const Icon(Icons.settings_rounded, size: 24.0, color: Colors.white),
+            icon: const Icon(LucideIcons.sliders, size: 20, color: Color(0xFFE2E8F0)),
             onPressed: () {
               Navigator.push(
                 context,
@@ -212,93 +297,123 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
           ),
           IconButton(
             tooltip: 'Keluar / Logout',
-            icon: const Icon(Icons.logout_rounded, size: 24.0, color: Color(0xFFFCA5A5)),
+            icon: const Icon(LucideIcons.logOut, size: 20, color: Color(0xFFFCA5A5)),
             onPressed: () {
-              showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Keluar dari Akun Operator?'),
-                  content: const Text('Anda akan dialihkan kembali ke halaman login.'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Batal'),
-                    ),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        ref.read(authNotifierProvider.notifier).logout();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.danger,
-                        foregroundColor: Colors.white,
-                      ),
-                      child: const Text('Keluar'),
-                    ),
-                  ],
-                ),
-              );
+              _showLogoutDialog(context);
             },
           ),
+          const SizedBox(width: 6),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: Container(
+        color: const Color(0xFFF8FAFC),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // ==========================================
+              // 1. RINGKASAN ATAS: STATUS TANGKI & METRIK DISPENSER
+              // ==========================================
+              MotionCard(
+                index: 1,
+                child: _buildOperatorSummaryCard(context, state, settings),
+              ),
+
+              const SizedBox(height: 14),
+
+              // ==========================================
+              // 2. KARTU KONTROL DISPENSER — SEDANG DILAYANI
+              // ==========================================
+              MotionCard(
+                index: 2,
+                child: _buildDispenserControlCard(context, serving),
+              ),
+
+              const SizedBox(height: 14),
+
+              // ==========================================
+              // 3. KARTU VERIFIKASI CEPAT / KAMERA SCANNER QR
+              // ==========================================
+              MotionCard(
+                index: 3,
+                enableHover: false,
+                child: _buildQuickVerificationCard(context, state),
+              ),
+
+              const SizedBox(height: 14),
+
+              // ==========================================
+              // 4. KARTU ANTREAN KAPAL BERIKUTNYA (WAITING QUEUE)
+              // ==========================================
+              if (waitingQueues.isNotEmpty) ...[
+                MotionCard(
+                  index: 4,
+                  child: _buildWaitingQueuesCard(context, waitingQueues),
+                ),
+                const SizedBox(height: 14),
+              ],
+
+              // ==========================================
+              // 5. KARTU MANAJEMEN STOK TANGKI SPBN
+              // ==========================================
+              MotionCard(
+                index: 5,
+                child: _buildTankManagementCard(context, state),
+              ),
+
+              const SizedBox(height: 14),
+
+              // ==========================================
+              // 6. RIWAYAT PENGISIAN SELESAI HARI INI
+              // ==========================================
+              MotionCard(
+                index: 6,
+                child: _buildCompletedTransactionsCard(context, state),
+              ),
+
+              const SizedBox(height: 36),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showLogoutDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
           children: [
-            // ==========================================
-            // 1. RINGKASAN ATAS: STATUS TANGKI & ANTREAN OPERATOR
-            // ==========================================
-            MotionCard(
-              index: 1,
-              child: _buildOperatorSummaryCard(context, state, settings),
-            ),
-
-            const SizedBox(height: 14),
-
-            // ==========================================
-            // 2. KARTU KONTROL DISPENSER — SEDANG DILAYANI
-            // ==========================================
-            MotionCard(
-              index: 2,
-              child: _buildDispenserControlCard(context, serving),
-            ),
-
-            const SizedBox(height: 14),
-
-            // ==========================================
-            // 3. KARTU VERIFIKASI CEPAT TIKET / QR CODE & DETEKSI ANOMALI
-            // ==========================================
-            MotionCard(
-              index: 3,
-              enableHover: false,
-              child: _buildQuickVerificationCard(context, state),
-            ),
-
-            const SizedBox(height: 14),
-
-            // ==========================================
-            // 4. KARTU MANAJEMEN STOK TANGKI SPBN
-            // ==========================================
-            MotionCard(
-              index: 4,
-              child: _buildTankManagementCard(context, state),
-            ),
-
-            const SizedBox(height: 14),
-
-            // ==========================================
-            // 5. RIWAYAT PENGISIAN SELESAI HARI INI
-            // ==========================================
-            MotionCard(
-              index: 5,
-              child: _buildCompletedTransactionsCard(context, state),
-            ),
-
-            const SizedBox(height: 30),
+            Icon(LucideIcons.logOut, color: AppColors.danger, size: 22),
+            SizedBox(width: 10),
+            Text('Keluar Akun Operator?', style: TextStyle(fontSize: 16)),
           ],
         ),
+        content: const Text(
+          'Anda akan dialihkan kembali ke layar login utama.',
+          style: TextStyle(fontSize: 13.5, color: Color(0xFF475569)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              ref.read(authNotifierProvider.notifier).logout();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Keluar'),
+          ),
+        ],
       ),
     );
   }
@@ -336,17 +451,17 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(18),
+        color: const Color(0xFF0F2B48), // Deep Maritime Navy
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
+            color: const Color(0xFF0F2B48).withValues(alpha: 0.25),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -356,15 +471,22 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
               Expanded(
                 child: Row(
                   children: [
-                    const Icon(Icons.storefront_rounded, color: Color(0xFF38BDF8), size: 18),
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF34D399),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        settings.spbnName ?? 'SPBN Madura',
+                        settings.spbnName ?? 'SPBN Branta Pamekasan',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -379,19 +501,26 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                   color: statusBg,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Text(
-                  state.solarStatus.label,
-                  style: TextStyle(
-                    color: statusTextColor,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(LucideIcons.fuel, size: 12, color: Colors.white),
+                    const SizedBox(width: 4),
+                    Text(
+                      state.solarStatus.label,
+                      style: TextStyle(
+                        color: statusTextColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
           // Stok Tangki Meter
           Row(
@@ -401,9 +530,11 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Sisa Stok Tangki Solar',
-                      style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
-                  const SizedBox(height: 2),
+                  const Text(
+                    'Sisa Stok Tangki Solar Dermaga',
+                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
+                  ),
+                  const SizedBox(height: 3),
                   RichText(
                     text: TextSpan(
                       children: [
@@ -411,8 +542,9 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                           text: '${AppFormatters.formatNumber(state.tankStockLiters)} L ',
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 22,
+                            fontSize: 24,
                             fontWeight: FontWeight.w900,
+                            letterSpacing: -0.5,
                           ),
                         ),
                         TextSpan(
@@ -427,83 +559,104 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                   ),
                 ],
               ),
-              Text(
-                '${(state.tankPercentage * 100).toStringAsFixed(1)}%',
-                style: const TextStyle(
-                  color: Color(0xFF38BDF8),
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${(state.tankPercentage * 100).toStringAsFixed(1)}%',
+                  style: const TextStyle(
+                    color: Color(0xFF38BDF8),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
 
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: state.tankPercentage,
-              minHeight: 7,
+              minHeight: 8,
               backgroundColor: Colors.white.withValues(alpha: 0.15),
               valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF38BDF8)),
             ),
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
           // 2 Kotak Status: Sedang Dilayani & Jumlah Menunggu
           Row(
             children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Di Dispenser',
-                        style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10),
+                      const Row(
+                        children: [
+                          Icon(LucideIcons.fuel, color: Color(0xFF34D399), size: 14),
+                          SizedBox(width: 6),
+                          Text(
+                            'Di Nozzle Dispenser',
+                            style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
                         servingCode,
                         style: const TextStyle(
                           color: Color(0xFF34D399),
                           fontWeight: FontWeight.w900,
-                          fontSize: 16,
+                          fontSize: 18,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Kapal Menunggu',
-                        style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10),
+                      const Row(
+                        children: [
+                          Icon(LucideIcons.ship, color: Color(0xFFFDE047), size: 14),
+                          SizedBox(width: 6),
+                          Text(
+                            'Kapal Menunggu',
+                            style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
                         '${state.waitingQueueCount} Kapal',
                         style: const TextStyle(
                           color: Color(0xFFFDE047),
                           fontWeight: FontWeight.w900,
-                          fontSize: 16,
+                          fontSize: 18,
                         ),
                       ),
                     ],
@@ -524,17 +677,17 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 8,
+            blurRadius: 10,
             offset: const Offset(0, 3),
           ),
         ],
       ),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -543,46 +696,76 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.local_gas_station_rounded, color: Color(0xFF0D9488), size: 22),
+                  Icon(LucideIcons.fuel, color: Color(0xFF0F766E), size: 20),
                   SizedBox(width: 8),
                   Text(
-                    'Kontrol Dispenser — Sedang Dilayani',
+                    'Kontrol Dispenser Nozzle',
                     style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary,
                     ),
                   ),
                 ],
               ),
-              if (serving != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    'NOZZLE ON',
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF047857),
-                    ),
-                  ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: serving != null
+                      ? const Color(0xFF10B981).withValues(alpha: 0.15)
+                      : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(10),
                 ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: serving != null
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFF94A3B8),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      serving != null ? 'NOZZLE ON' : 'STANDBY',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: serving != null
+                            ? const Color(0xFF047857)
+                            : const Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
 
-          const Divider(height: 20),
+          const Divider(height: 24),
 
           if (serving != null) ...[
             // Banner Nomor Antrean
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F766E),
-                borderRadius: BorderRadius.circular(14),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0F766E), Color(0xFF0D9488)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF0F766E).withValues(alpha: 0.3),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -591,14 +774,20 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'NOMOR ANTREAN AKTIF',
-                        style: TextStyle(color: Color(0xFFCCFBF1), fontSize: 10, letterSpacing: 0.8),
+                        'KAPAL SEDANG DIISI',
+                        style: TextStyle(
+                          color: Color(0xFFCCFBF1),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.0,
+                        ),
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         serving.queueNumber,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 28,
+                          fontSize: 30,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 1.5,
                         ),
@@ -606,10 +795,10 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                     ],
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       '${serving.liters.toInt()} LITER',
@@ -628,22 +817,26 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
 
             // Rincian Nelayan
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
               child: Column(
                 children: [
-                  _buildKeyValueRow('Nama Nelayan', serving.fishermanName, icon: Icons.person_rounded),
-                  const SizedBox(height: 6),
-                  _buildKeyValueRow('Surat Rekomendasi', serving.recommendationNumber, icon: Icons.qr_code_rounded),
-                  const SizedBox(height: 6),
-                  _buildKeyValueRow('Kapasitas Mesin', serving.engineName, icon: Icons.directions_boat_rounded),
-                  const SizedBox(height: 6),
-                  _buildKeyValueRow('Volume Diisi', '${serving.liters.toInt()} Liter Solar',
-                      icon: Icons.water_drop_rounded, isHighlight: true),
+                  _buildKeyValueRow('Nama Nelayan', serving.fishermanName, icon: LucideIcons.user),
+                  const SizedBox(height: 8),
+                  _buildKeyValueRow('Surat Rekomendasi DKP', serving.recommendationNumber, icon: LucideIcons.fileText),
+                  const SizedBox(height: 8),
+                  _buildKeyValueRow('Kapasitas Mesin', serving.engineName, icon: LucideIcons.ship),
+                  const SizedBox(height: 8),
+                  _buildKeyValueRow(
+                    'Volume Diisi',
+                    '${serving.liters.toInt()} Liter Solar Subsidi',
+                    icon: LucideIcons.droplets,
+                    isHighlight: true,
+                  ),
                 ],
               ),
             ),
@@ -657,37 +850,39 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                   flex: 3,
                   child: ElevatedButton.icon(
                     onPressed: _completeServing,
-                    icon: const Icon(Icons.check_circle_rounded, size: 18),
+                    icon: const Icon(LucideIcons.circleCheck, size: 18),
                     label: const Text(
-                      'Verifikasi & Selesaikan',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      'Verifikasi & Selesai',
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF10B981),
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      elevation: 2,
+                      shadowColor: const Color(0xFF10B981).withValues(alpha: 0.35),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   flex: 2,
                   child: OutlinedButton.icon(
                     onPressed: _skipServing,
-                    icon: const Icon(Icons.skip_next_rounded, size: 18),
+                    icon: const Icon(LucideIcons.stepForward, size: 17),
                     label: const Text(
                       'Lewati',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
                     ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFFD97706),
-                      side: const BorderSide(color: Color(0xFFF59E0B)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: const BorderSide(color: Color(0xFFF59E0B), width: 1.2),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                   ),
@@ -700,17 +895,21 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
               alignment: Alignment.center,
               child: const Column(
                 children: [
-                  Icon(Icons.hourglass_empty_rounded, size: 38, color: Color(0xFF94A3B8)),
+                  Icon(LucideIcons.clock, size: 36, color: Color(0xFF94A3B8)),
                   SizedBox(height: 8),
                   Text(
-                    'Dispenser Standby',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppColors.textPrimary),
+                    'Nozzle Standby',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14.5,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
-                  SizedBox(height: 2),
+                  SizedBox(height: 3),
                   Text(
-                    'Tidak ada antrean kapal yang aktif saat ini. Beralih ke "Mode Nelayan" di atas untuk mendaftarkan antrean baru.',
+                    'Tidak ada perahu yang sedang merapat ke nozzle. Scan QR nelayan di bawah atau panggil antrean berikutnya.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.3),
                   ),
                 ],
               ),
@@ -722,78 +921,125 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
   }
 
   // ==========================================
-  // WIDGET 3: KARTU VERIFIKASI CEPAT TIKET / QR
+  // WIDGET 3: KARTU VERIFIKASI CEPAT / KAMERA SCANNER QR
   // ==========================================
   Widget _buildQuickVerificationCard(BuildContext context, SiAntriState state) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(Icons.document_scanner_rounded, color: AppColors.primary, size: 20),
+              Icon(LucideIcons.scanLine, color: AppColors.primary, size: 20),
               SizedBox(width: 8),
               Text(
                 'Verifikasi Cepat Tiket / QR Code',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           const Text(
-            'Ketik nomor antrean atau nomor surat rekomendasi untuk cek keabsahan & anomali kuota.',
-            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            'Gunakan kamera smartphone petugas atau ketik kode tiket untuk memverifikasi kuota & anomali.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
+          const SizedBox(height: 14),
+
+          // Tombol Buka Kamera Scanner QR Interaktif
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton.icon(
+              onPressed: () => _openQrCameraScanner(context, state),
+              icon: const Icon(LucideIcons.scanQrCode, size: 20),
+              label: const Text(
+                'Pindai QR Nelayan (Kamera)',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0F2B48),
+                foregroundColor: Colors.white,
+                elevation: 2,
+                shadowColor: const Color(0xFF0F2B48).withValues(alpha: 0.3),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
+
           const SizedBox(height: 12),
+
+          // Input Manual Cadangan
           Row(
             children: [
               Expanded(
-                child: TextField(
-                  controller: _verifyController,
-                  textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(
-                    hintText: 'Contoh: SLR-002 atau REK-DKP',
-                    prefixIcon: Icon(Icons.search_rounded),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(12)),
-                    ),
+                child: Container(
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
-                  onSubmitted: (_) => _checkTicketValidity(state),
+                  child: TextField(
+                    controller: _verifyController,
+                    textCapitalization: TextCapitalization.characters,
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    decoration: const InputDecoration(
+                      hintText: 'Atau ketik: SLR-001 / REK-DKP',
+                      hintStyle: TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                      prefixIcon: Icon(LucideIcons.search, size: 18, color: Color(0xFF64748B)),
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    ),
+                    onSubmitted: (val) => _checkTicketValidity(state, val),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
-              ElevatedButton(
-                onPressed: () => _checkTicketValidity(state),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              SizedBox(
+                height: 46,
+                child: ElevatedButton(
+                  onPressed: () => _checkTicketValidity(state),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0284C7),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  child: const Text('Cek', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
-                child: const Text('Cek', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
           ),
 
-          // Hasil Verifikasi
+          // Hasil Verifikasi Tiket
           if (_verificationResult != null) ...[
             const SizedBox(height: 14),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: _verificationResult!['isValid'] == true
                     ? (_verificationResult!['isAnomaly'] == true
                         ? const Color(0xFFFEF2F2)
                         : const Color(0xFFF0FDF4))
                     : const Color(0xFFFFFBEB),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
                 border: Border.all(
                   color: _verificationResult!['isValid'] == true
                       ? (_verificationResult!['isAnomaly'] == true
@@ -810,20 +1056,20 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                           children: [
                             Icon(
                               _verificationResult!['isAnomaly'] == true
-                                  ? Icons.warning_rounded
-                                  : Icons.check_circle_rounded,
+                                  ? LucideIcons.triangleAlert
+                                  : LucideIcons.circleCheck,
                               color: _verificationResult!['isAnomaly'] == true
                                   ? AppColors.danger
                                   : AppColors.success,
-                              size: 18,
+                              size: 19,
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 '${_verificationResult!['queueNumber']} • ${_verificationResult!['statusText']}',
                                 style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13.5,
                                   color: _verificationResult!['isAnomaly'] == true
                                       ? AppColors.danger
                                       : const Color(0xFF166534),
@@ -835,17 +1081,18 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                         const SizedBox(height: 6),
                         Text(
                           'Nelayan: ${_verificationResult!['fishermanName']} | Rekomendasi: ${_verificationResult!['recommendation']}',
-                          style: const TextStyle(fontSize: 11, color: AppColors.textPrimary),
+                          style: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           '${_verificationResult!['engineName']} • Permintaan: ${_verificationResult!['liters'].toInt()} L',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                         ),
-                        const Divider(height: 12),
+                        const Divider(height: 14),
                         Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                               decoration: BoxDecoration(
                                 color: _verificationResult!['isAnomaly'] == true
                                     ? const Color(0xFFEF4444)
@@ -854,7 +1101,7 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                               ),
                               child: Text(
                                 'Score: ${_verificationResult!['anomalyScore']}',
-                                style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.bold),
+                                style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.bold),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -862,20 +1109,53 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                               child: Text(
                                 _verificationResult!['anomalyMessage'],
                                 style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 11,
                                   color: _verificationResult!['isAnomaly'] == true
                                       ? const Color(0xFF991B1B)
                                       : const Color(0xFF166534),
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
                           ],
                         ),
+                        // Tombol Aksi Langsung jika tiket menunggu
+                        if (_verificationResult!['statusText'].toString().contains('Menunggu')) ...[
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton.icon(
+                              onPressed: () {
+                                final qNum = _verificationResult!['queueNumber'];
+                                ref.read(siAntriProvider.notifier).serveSpecificQueue(qNum);
+                                setState(() {
+                                  _verificationResult = null;
+                                  _verifyController.clear();
+                                });
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Kapal $qNum sekarang diposisikan di Nozzle Dispenser!'),
+                                    backgroundColor: AppColors.success,
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              },
+                              icon: const Icon(LucideIcons.play, size: 16),
+                              label: const Text('Layani di Nozzle Sekarang'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF0F766E),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     )
                   : Text(
                       _verificationResult!['message'],
-                      style: const TextStyle(fontSize: 12, color: Color(0xFFB45309)),
+                      style: const TextStyle(fontSize: 12.5, color: Color(0xFFB45309)),
                     ),
             ),
           ],
@@ -885,35 +1165,172 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
   }
 
   // ==========================================
-  // WIDGET 4: MANAJEMEN STOK TANGKI SPBN
+  // WIDGET 4: DAFTAR ANTREAN MENUNGGU (WAITING QUEUE)
+  // ==========================================
+  Widget _buildWaitingQueuesCard(BuildContext context, List<LiveQueueItem> waitingQueues) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Row(
+                children: [
+                  Icon(LucideIcons.ship, color: Color(0xFF0284C7), size: 19),
+                  SizedBox(width: 8),
+                  Text(
+                    'Kapal Menunggu Giliran',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE0F2FE),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${waitingQueues.length} Kapal',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF0369A1),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: waitingQueues.length,
+            separatorBuilder: (_, _) => const Divider(height: 14),
+            itemBuilder: (context, index) {
+              final queue = waitingQueues[index];
+              return Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      queue.queueNumber,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 12,
+                        color: Color(0xFF0F2B48),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          queue.fishermanName,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                        ),
+                        Text(
+                          '${queue.engineName} • ${queue.liters.toInt()} L',
+                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  OutlinedButton(
+                    onPressed: () {
+                      ref.read(siAntriProvider.notifier).serveSpecificQueue(queue.queueNumber);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Kapal ${queue.queueNumber} dimajukan ke Nozzle Dispenser!'),
+                          backgroundColor: AppColors.success,
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      visualDensity: VisualDensity.compact,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      side: const BorderSide(color: Color(0xFF0284C7)),
+                    ),
+                    child: const Text('Layani', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================
+  // WIDGET 5: MANAJEMEN STOK TANGKI SPBN
   // ==========================================
   Widget _buildTankManagementCard(BuildContext context, SiAntriState state) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(Icons.tune_rounded, color: AppColors.primary, size: 20),
+              Icon(LucideIcons.sliders, color: AppColors.primary, size: 20),
               SizedBox(width: 8),
               Text(
                 'Manajemen Status & Saldo Tangki SPBN',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 4),
           const Text(
             'Ubah status ketersediaan solar yang langsung tampil pada layar nelayan:',
-            style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
 
           // Pilihan Status Ketersediaan
           Wrap(
@@ -943,7 +1360,7 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                 selectedColor: chipColor.withValues(alpha: 0.2),
                 labelStyle: TextStyle(
                   fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   color: isSelected ? chipColor : AppColors.textSecondary,
                 ),
                 side: BorderSide(color: isSelected ? chipColor : const Color(0xFFCBD5E1)),
@@ -951,7 +1368,7 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                   ref.read(siAntriProvider.notifier).setSolarStatus(status);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Status SPBN diubah menjadi: "${status.label}"'),
+                      content: Text('Status SPBN diubah: "${status.label}"'),
                       duration: const Duration(seconds: 1),
                       behavior: SnackBarBehavior.floating,
                     ),
@@ -961,14 +1378,15 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
             }).toList(),
           ),
 
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
 
           // Tombol Tambah Stok / Bongkar Tangki
           SizedBox(
             width: double.infinity,
+            height: 48,
             child: ElevatedButton.icon(
               onPressed: _addStock,
-              icon: const Icon(Icons.local_shipping_rounded, size: 18),
+              icon: const Icon(LucideIcons.truck, size: 18),
               label: const Text(
                 '+ Tambah Stok / Bongkar Tangki (+4.000 Liter)',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
@@ -976,8 +1394,7 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF0284C7),
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
           ),
@@ -987,16 +1404,23 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
   }
 
   // ==========================================
-  // WIDGET 5: RIWAYAT PENGISIAN SELESAI HARI INI
+  // WIDGET 6: RIWAYAT PENGISIAN SELESAI HARI INI
   // ==========================================
   Widget _buildCompletedTransactionsCard(BuildContext context, SiAntriState state) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1005,11 +1429,15 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.history_edu_rounded, color: AppColors.primary, size: 20),
+                  Icon(LucideIcons.receipt, color: AppColors.primary, size: 20),
                   SizedBox(width: 8),
                   Text(
-                    'Riwayat Pengisian Selesai Hari Ini',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    'Riwayat Transaksi Selesai',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ],
               ),
@@ -1021,33 +1449,42 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                 ),
                 child: Text(
                   '${state.completedTransactions.length} Kapal',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.primary),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                  ),
                 ),
               ),
             ],
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
 
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(8),
+              color: const Color(0xFFF0FDF4),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFBBF7D0)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.water_drop_rounded, size: 14, color: Color(0xFF0284C7)),
-                const SizedBox(width: 6),
+                const Icon(LucideIcons.droplets, size: 16, color: Color(0xFF16A34A)),
+                const SizedBox(width: 8),
                 Text(
                   'Total Solar Tersalur Hari Ini: ${state.totalLitersDispensedToday.toInt()} Liter',
-                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF0369A1)),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF15803D),
+                  ),
                 ),
               ],
             ),
           ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
 
           if (state.completedTransactions.isNotEmpty)
             ListView.separated(
@@ -1076,12 +1513,12 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                     child: Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.all(6),
+                          padding: const EdgeInsets.all(7),
                           decoration: const BoxDecoration(
                             color: Color(0xFFDCFCE7),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.check_rounded, size: 14, color: Color(0xFF166534)),
+                          child: const Icon(LucideIcons.circleCheck, size: 16, color: Color(0xFF166534)),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -1099,7 +1536,7 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                                     '${tx.liters.toInt()} L',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w900,
-                                      fontSize: 13,
+                                      fontSize: 13.5,
                                       color: Color(0xFF0F766E),
                                     ),
                                   ),
@@ -1113,9 +1550,13 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                                     '${tx.engineName} • ${tx.recommendationNumber}',
                                     style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
                                   ),
-                                  Text(
-                                    '${tx.formattedTime}  (Struk 🧾)',
-                                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF0284C7), fontWeight: FontWeight.bold),
+                                  const Text(
+                                    'Lihat Struk 🧾',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF0284C7),
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -1132,8 +1573,10 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 16.0),
               child: Center(
-                child: Text('Belum ada transaksi selesai hari ini',
-                    style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                child: Text(
+                  'Belum ada transaksi selesai hari ini',
+                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
+                ),
               ),
             ),
         ],
@@ -1148,19 +1591,330 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
         Row(
           children: [
             Icon(icon, size: 14, color: AppColors.textMuted),
-            const SizedBox(width: 4),
-            Text(key, style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+            const SizedBox(width: 6),
+            Text(key, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           ],
         ),
         Text(
           value,
           style: TextStyle(
-            fontSize: isHighlight ? 13 : 12,
-            fontWeight: isHighlight ? FontWeight.bold : FontWeight.w600,
+            fontSize: isHighlight ? 13.5 : 12.5,
+            fontWeight: isHighlight ? FontWeight.w800 : FontWeight.w600,
             color: isHighlight ? const Color(0xFF0F766E) : AppColors.textPrimary,
           ),
         ),
       ],
+    );
+  }
+}
+
+/// ============================================================================
+/// MODAL SCANNER QR KAMERA INTERAKTIF (DENGAN ANIMASI LASER SCANNER)
+/// ============================================================================
+class _QrScannerModal extends StatefulWidget {
+  final List<LiveQueueItem> liveQueues;
+  final SiAntriTicket? activeTicket;
+  final Function(String scannedCode) onCodeScanned;
+
+  const _QrScannerModal({
+    required this.liveQueues,
+    required this.activeTicket,
+    required this.onCodeScanned,
+  });
+
+  @override
+  State<_QrScannerModal> createState() => _QrScannerModalState();
+}
+
+class _QrScannerModalState extends State<_QrScannerModal>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _laserController;
+  late Animation<double> _laserAnimation;
+  bool _isFlashlightOn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _laserController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    )..repeat(reverse: true);
+
+    _laserAnimation = Tween<double>(begin: 0.1, end: 0.9).animate(
+      CurvedAnimation(parent: _laserController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _laserController.dispose();
+    super.dispose();
+  }
+
+  void _triggerScan(String code) {
+    HapticFeedback.mediumImpact();
+    widget.onCodeScanned(code);
+    Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final modalHeight = mediaQuery.size.height * 0.78;
+
+    return Container(
+      height: modalHeight,
+      decoration: const BoxDecoration(
+        color: Color(0xFF0A1120), // Dark Camera Viewport
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: Column(
+        children: [
+          // Drag handle
+          Container(
+            margin: const EdgeInsets.only(top: 10, bottom: 6),
+            width: 44,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white24,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+
+          // Header
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kamera Scanner QR Nelayan',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      'Arahkan ke QR Pass untuk verifikasi otomatis',
+                      style: TextStyle(color: Colors.white60, fontSize: 11),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        _isFlashlightOn ? LucideIcons.zap : LucideIcons.zapOff,
+                        color: _isFlashlightOn ? const Color(0xFFFDE047) : Colors.white60,
+                        size: 20,
+                      ),
+                      tooltip: 'Flash',
+                      onPressed: () {
+                        setState(() {
+                          _isFlashlightOn = !_isFlashlightOn;
+                        });
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(LucideIcons.x, color: Colors.white70, size: 20),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          const Divider(color: Colors.white12, height: 1),
+
+          // Area Viewfinder Kamera
+          Expanded(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Background visual camera pattern
+                Container(
+                  color: Colors.black54,
+                ),
+
+                // Frame Viewfinder
+                Container(
+                  width: 240,
+                  height: 240,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: const Color(0xFF38BDF8).withValues(alpha: 0.6),
+                      width: 2,
+                    ),
+                  ),
+                  child: Stack(
+                    children: [
+                      // Siku-siku target scanner
+                      _buildCornerBracket(top: 0, left: 0),
+                      _buildCornerBracket(top: 0, right: 0),
+                      _buildCornerBracket(bottom: 0, left: 0),
+                      _buildCornerBracket(bottom: 0, right: 0),
+
+                      // Laser Scanner Line bergerak
+                      AnimatedBuilder(
+                        animation: _laserAnimation,
+                        builder: (context, child) {
+                          return Positioned(
+                            top: 240 * _laserAnimation.value,
+                            left: 8,
+                            right: 8,
+                            child: Container(
+                              height: 3,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Colors.transparent,
+                                    Color(0xFF38BDF8),
+                                    Color(0xFF34D399),
+                                    Colors.transparent,
+                                  ],
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFF38BDF8).withValues(alpha: 0.8),
+                                    blurRadius: 8,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Keterangan di bawah frame
+                const Positioned(
+                  bottom: 18,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.scanLine, size: 14, color: Color(0xFF38BDF8)),
+                      SizedBox(width: 6),
+                      Text(
+                        'Posisikan QR Nelayan di dalam kotak',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Bagian Bawah: Opsi Demo Cepat Pindai
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            decoration: const BoxDecoration(
+              color: Color(0xFF0F172A),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(LucideIcons.sparkles, size: 15, color: Color(0xFF38BDF8)),
+                    SizedBox(width: 6),
+                    Text(
+                      'Pilih Cepat untuk Simulasi Scan (Demo):',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+
+                // Tombol-tombol tiket aktif untuk simulasi scan instan
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      if (widget.activeTicket != null)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8.0),
+                          child: ElevatedButton.icon(
+                            onPressed: () => _triggerScan(widget.activeTicket!.queueNumber),
+                            icon: const Icon(LucideIcons.qrCode, size: 15),
+                            label: Text(
+                              'Pindai ${widget.activeTicket!.queueNumber} (Tiket Nelayan)',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0F766E),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                        ),
+                      ...widget.liveQueues.map((q) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8.0),
+                          child: OutlinedButton(
+                            onPressed: () => _triggerScan(q.queueNumber),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(color: Color(0xFF38BDF8)),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            child: Text(
+                              '${q.queueNumber} (${q.fishermanName})',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCornerBracket({double? top, double? bottom, double? left, double? right}) {
+    return Positioned(
+      top: top,
+      bottom: bottom,
+      left: left,
+      right: right,
+      child: Container(
+        width: 22,
+        height: 22,
+        decoration: BoxDecoration(
+          border: Border(
+            top: top != null ? const BorderSide(color: Color(0xFF38BDF8), width: 3.5) : BorderSide.none,
+            bottom: bottom != null ? const BorderSide(color: Color(0xFF38BDF8), width: 3.5) : BorderSide.none,
+            left: left != null ? const BorderSide(color: Color(0xFF38BDF8), width: 3.5) : BorderSide.none,
+            right: right != null ? const BorderSide(color: Color(0xFF38BDF8), width: 3.5) : BorderSide.none,
+          ),
+        ),
+      ),
     );
   }
 }
