@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tema warna maritim / biru laut profesional untuk aplikasi nelayan SPBN Madura.
 class AppColors {

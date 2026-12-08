@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Ikon resmi Google "G" dengan 4 warna asli (Biru, Merah, Kuning, Hijau)
 /// digambar menggunakan CustomPainter sesuai standar branding Google.
