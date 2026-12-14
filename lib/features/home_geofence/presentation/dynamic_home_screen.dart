@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/navigation_provider.dart';
 import '../../../core/repositories/mock_spbn_repository.dart';
 import '../../../core/security/location_security_service.dart';
+import '../../../core/widgets/boarding_pass_ticket_card.dart';
 import '../../../core/widgets/maritime_mesh_background.dart';
 import '../../../core/widgets/motion_card.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -1996,12 +1996,16 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
               children: [
                 Icon(icon, size: 13, color: const Color(0xFF64748B)),
                 const SizedBox(width: 5),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    color: Color(0xFF64748B),
-                    fontWeight: FontWeight.w600,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      color: Color(0xFF64748B),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
@@ -2043,11 +2047,9 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
     SiAntriState siantriState,
   ) {
     final queueNumber = ticket.queueNumber;
-    final liters = ticket.requestedLiters.toInt();
 
     // Hitung posisi giliran antrean
     final queues = siantriState.liveQueues;
-    final servingItem = siantriState.currentServingQueue;
     final servingIndex = queues.indexWhere((q) => q.isServing);
     final myIndex = queues.indexWhere((q) => q.queueNumber == queueNumber);
 
@@ -2064,467 +2066,76 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
       }
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F2B48).withValues(alpha: 0.08),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Header Tiket (Navy rounded top)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            decoration: const BoxDecoration(
-              color: Color(0xFF0F2B48),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(22),
-                topRight: Radius.circular(22),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Row(
-                  children: [
-                    Icon(LucideIcons.ship, color: Color(0xFF38BDF8), size: 16),
-                    SizedBox(width: 8),
-                    Text(
-                      'SPBN BRANTA PESISIR',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  'SABTU, 28 NOV',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Banner Status Giliran Realtime (Sangat Jelas & Terbaca)
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: isMyTurn
-                  ? const Color(0xFFDCFCE7)
-                  : (queuesAhead == 1 ? const Color(0xFFFEF3C7) : const Color(0xFFEFF6FF)),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isMyTurn
-                    ? const Color(0xFF86EFAC)
-                    : (queuesAhead == 1 ? const Color(0xFFFDE68A) : const Color(0xFFBFDBFE)),
-                width: 1.2,
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  isMyTurn
-                      ? Icons.campaign_rounded
-                      : (queuesAhead == 1 ? Icons.notification_important_rounded : Icons.access_time_filled_rounded),
-                  size: 20,
-                  color: isMyTurn
-                      ? const Color(0xFF16A34A)
-                      : (queuesAhead == 1 ? const Color(0xFFD97706) : const Color(0xFF0284C7)),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isMyTurn
-                            ? 'SEKARANG GILIRAN ANDA!'
-                            : (queuesAhead == 1
-                                ? 'SIAP-SIAP! GILIRAN BERIKUTNYA'
-                                : 'MENUNGGU GILIRAN (SISA $queuesAhead KAPAL)'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                          color: isMyTurn
-                              ? const Color(0xFF15803D)
-                              : (queuesAhead == 1 ? const Color(0xFFB45309) : const Color(0xFF0369A1)),
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                      const SizedBox(height: 1),
-                      Text(
-                        isMyTurn
-                            ? 'Segera sandarkan perahu Anda ke Dispenser 1.'
-                            : (queuesAhead == 1
-                                ? 'Perahu Anda dipanggil berikutnya setelah #${servingItem?.queueNumber ?? "kapal depan"} selesai.'
-                                : 'Masih ada $queuesAhead kapal di depan Anda (~${queuesAhead * 8} mnt).'),
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w500,
-                          color: isMyTurn
-                              ? const Color(0xFF16A34A)
-                              : (queuesAhead == 1 ? const Color(0xFF78350F) : const Color(0xFF1E3A8A)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Indikator 4 Tahapan Antrean Sederhana
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-            child: Row(
-              children: [
-                _buildQueueStep('1. Ambil Tiket', true, true),
-                _buildQueueStepDivider(true),
-                _buildQueueStep('2. Antre', true, isMyTurn),
-                _buildQueueStepDivider(isMyTurn),
-                _buildQueueStep('3. Isi Solar', isMyTurn, false),
-                _buildQueueStepDivider(false),
-                _buildQueueStep('4. Selesai', false, false),
-              ],
-            ),
-          ),
-
-          // Badan Tiket: Dari Pelabuhan ke Dispenser
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-            child: Row(
-              children: [
-                // Asal
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'DERMAGA',
-                        style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'BRN',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0F2B48)),
-                      ),
-                      Text(
-                        'Pelabuhan Branta',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        '07:15 WIB',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F2B48)),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Jalur Perjalanan (Kapal animasi di tengah garis titik-titik)
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(
-                        isMyTurn ? 'Giliran Tiba' : (queuesAhead == 1 ? '~8 Menit' : '~${queuesAhead * 8} Menit'),
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                          color: isMyTurn ? const Color(0xFF16A34A) : const Color(0xFF0284C7),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          const Icon(Icons.circle_rounded, size: 7, color: Color(0xFF0284C7)),
-                          Expanded(
-                            child: LayoutBuilder(
-                              builder: (context, constraints) {
-                                return const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(LucideIcons.ship, size: 16, color: Color(0xFF0284C7)),
-                                  ],
-                                );
-                              },
-                            ),
-                          ),
-                          const Icon(LucideIcons.chevronRight, size: 10, color: Color(0xFF0284C7)),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        isMyTurn ? 'Merapat' : 'Standby',
-                        style: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Tujuan Dispenser & Kuota
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      const Text(
-                        'DISPENSER',
-                        style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'DSP-01',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF0F2B48)),
-                      ),
-                      const Text(
-                        'Pompa Solar 1',
-                        style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '$liters Liter',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Pembatas Tiket Berlekuk (Scalloped Notches)
-          Row(
-            children: [
-              Container(
-                width: 14,
-                height: 24,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.only(
-                    topRight: Radius.circular(14),
-                    bottomRight: Radius.circular(14),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final count = (constraints.maxWidth / 8).floor();
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: List.generate(
-                        count,
-                        (_) => const SizedBox(
-                          width: 4,
-                          height: 1,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(color: Color(0xFFCBD5E1)),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Container(
-                width: 14,
-                height: 24,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(14),
-                    bottomLeft: Radius.circular(14),
-                  ),
-                ),
-              ),
-            ],
-          ),
-
-          // Bagian Bawah: QR Code & No Antrean
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'NOMOR ANTREAN',
-                      style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      queueNumber,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF0F2B48),
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: isMyTurn
-                            ? const Color(0xFFDCFCE7)
-                            : (queuesAhead == 1 ? const Color(0xFFFEF3C7) : const Color(0xFFEFF6FF)),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        isMyTurn
-                            ? 'Sekarang Giliran Anda'
-                            : (queuesAhead == 1 ? 'Giliran Berikutnya' : 'Urutan ke-${queuesAhead + 1}'),
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                          color: isMyTurn
-                              ? const Color(0xFF16A34A)
-                              : (queuesAhead == 1 ? const Color(0xFFB45309) : const Color(0xFF0284C7)),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                GestureDetector(
-                  onTap: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                      ),
-                      builder: (_) => const SizedBox(
-                        height: 550,
-                        child: DigitalPassScreen(),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: QrImageView(
-                      data: ticket.qrData.isNotEmpty ? ticket.qrData : 'SIANTRI-PASS-$queueNumber',
-                      version: QrVersions.auto,
-                      size: 58,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Tombol Aksi Tiket: Buka Pas QR & Batalkan
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(22),
-                bottomRight: Radius.circular(22),
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        shape: const RoundedRectangleBorder(
-                          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                        ),
-                        builder: (_) => const SizedBox(
-                          height: 550,
-                          child: DigitalPassScreen(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(LucideIcons.maximize2, size: 16),
-                    label: const Text('Buka Pas QR', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F2B48),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                OutlinedButton.icon(
-                  onPressed: () => _confirmCancelTicket(context, ticket),
-                  icon: const Icon(LucideIcons.circleX, size: 16),
-                  label: const Text('Batalkan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFDC2626),
-                    side: const BorderSide(color: Color(0xFFFCA5A5)),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Komponen pembantu tahapan antrean
-  Widget _buildQueueStep(String label, bool isDone, bool isCurrent) {
-    final color = isDone
-        ? const Color(0xFF16A34A)
-        : (isCurrent ? const Color(0xFF0284C7) : const Color(0xFF94A3B8));
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          isDone
-              ? LucideIcons.circleCheck
-              : (isCurrent ? LucideIcons.circleDot : LucideIcons.circle),
-          size: 14,
-          color: color,
+    void openQrPass() {
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        const SizedBox(width: 3),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 9.5,
-            fontWeight: isDone || isCurrent ? FontWeight.bold : FontWeight.normal,
-            color: color,
-          ),
+        builder: (_) => const SizedBox(
+          height: 550,
+          child: DigitalPassScreen(),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Tiket Boarding Pass Horizontal (Model Split dengan QR di Kanan)
+        BoardingPassTicketCard(
+          ticket: ticket,
+          isMyTurn: isMyTurn,
+          queuesAhead: queuesAhead,
+          onQrTap: openQrPass,
+        ),
+
+        const SizedBox(height: 10),
+
+        // Tombol Aksi Cepat di Bawah Tiket: Buka Pas QR & Batalkan
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: openQrPass,
+                icon: const Icon(LucideIcons.maximize2, size: 15),
+                label: const Text(
+                  'Perbesar Pas QR',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0D9488),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            OutlinedButton.icon(
+              onPressed: () => _confirmCancelTicket(context, ticket),
+              icon: const Icon(LucideIcons.circleX, size: 15),
+              label: const Text(
+                'Batalkan',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFDC2626),
+                side: const BorderSide(color: Color(0xFFFCA5A5)),
+                backgroundColor: const Color(0xFFFEF2F2),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
-    );
-  }
-
-  Widget _buildQueueStepDivider(bool isActive) {
-    return Expanded(
-      child: Container(
-        height: 1.5,
-        margin: const EdgeInsets.symmetric(horizontal: 3),
-        color: isActive ? const Color(0xFF16A34A) : const Color(0xFFCBD5E1),
-      ),
     );
   }
 
