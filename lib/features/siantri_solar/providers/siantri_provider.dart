@@ -103,30 +103,9 @@ class SiAntriState {
       isMockLocation: false,
       currentDistanceMeters: 38.0,
       currentTicket: null,
-      nextQueueNumber: 2, // Tiket berikutnya adalah SLR-002
-      liveQueues: const [
-        LiveQueueItem(
-          queueNumber: 'SLR-001',
-          recommendationNumber: 'REK-DKP-2026-001',
-          fishermanName: 'Pak Achmad Zaini',
-          engineName: 'Mesin 15 PK',
-          liters: 45.0,
-          status: 'SERVING',
-          estimatedWaitTime: 'Sedang Dilayani',
-        ),
-      ],
-      completedTransactions: [
-        CompletedTransaction(
-          id: 'TX-INIT-001',
-          queueNumber: 'SLR-000',
-          fishermanName: 'H. Abdul Wahid',
-          recommendationNumber: 'REK-DKP-2026-000',
-          engineName: 'Mesin 24 PK',
-          liters: 60.0,
-          completedAt: DateTime(2026, 11, 16, 7, 30),
-          notes: 'Pengisian reguler pagi hari di dermaga',
-        ),
-      ],
+      nextQueueNumber: 1, // Antrean dimulai bersih dari SLR-001
+      liveQueues: const [],
+      completedTransactions: const [],
     );
   }
 }
@@ -170,10 +149,12 @@ class SiAntriNotifier extends Notifier<SiAntriState> {
         'SLR-${state.nextQueueNumber.toString().padLeft(3, '0')}';
     final now = DateTime.now();
 
-    // Estimasi kedatangan berdasarkan urutan antrean (~8 menit per kapal)
+    // Jika belum ada antrean sama sekali, pendaftar pertama langsung dilayani (SERVING)
+    final isFirstInQueue = state.liveQueues.isEmpty;
     final waitingCount = state.liveQueues.where((q) => q.isWaiting).length;
-    final estimatedMinutes = 8 + (waitingCount * 8);
+    final estimatedMinutes = isFirstInQueue ? 1 : (8 + (waitingCount * 8));
     final estimatedTime = now.add(Duration(minutes: estimatedMinutes));
+    final initialStatus = isFirstInQueue ? 'SERVING' : 'WAITING';
 
     final newTicket = SiAntriTicket(
       queueNumber: queueNumberStr,
@@ -185,7 +166,7 @@ class SiAntriNotifier extends Notifier<SiAntriState> {
       qrData:
           'SIANTRI-SPBN-MADURA:$queueNumberStr:$finalRecommendation:${requestedLiters.toInt()}',
       createdAt: now,
-      status: 'WAITING',
+      status: initialStatus,
     );
 
     final updatedQueues = List<LiveQueueItem>.from(state.liveQueues)
@@ -196,8 +177,9 @@ class SiAntriNotifier extends Notifier<SiAntriState> {
           fishermanName: finalFisherman,
           engineName: finalTier.name,
           liters: requestedLiters,
-          status: 'WAITING',
-          estimatedWaitTime: '~$estimatedMinutes Menit',
+          status: initialStatus,
+          estimatedWaitTime:
+              isFirstInQueue ? 'Sedang Dilayani' : '~$estimatedMinutes Menit',
         ),
       );
 

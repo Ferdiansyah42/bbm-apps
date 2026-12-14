@@ -75,20 +75,20 @@ class FloatingDockedNavBar extends StatelessWidget {
               height: 60,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF0F2B48),
+                color: const Color(0xFFF59E0B),
                 border: Border.all(color: Colors.white, width: 2.5),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0F2B48).withValues(alpha: 0.35),
-                    blurRadius: 18,
-                    offset: const Offset(0, 7),
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.40),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
               alignment: Alignment.center,
-              child: Icon(
+              child: const Icon(
                 LucideIcons.scanQrCode,
-                color: Theme.of(context).colorScheme.onPrimary,
+                color: Colors.white,
                 size: 24.0,
               ),
             ),
@@ -118,7 +118,7 @@ class FloatingDockedNavBar extends StatelessWidget {
           vertical: 9,
         ),
         decoration: BoxDecoration(
-          color: isSelected ? colorScheme.primary : Colors.transparent,
+          color: isSelected ? const Color(0xFF0D9488) : Colors.transparent,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Row(

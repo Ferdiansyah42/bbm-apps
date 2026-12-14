@@ -391,70 +391,24 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
             ),
             onPressed: _openSettings,
           ),
-          IconButton(
-            tooltip: 'Keluar / Logout',
-            icon: Container(
-              padding: const EdgeInsets.all(7),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF2F2),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFFECACA)),
-              ),
-              child: const Icon(
-                LucideIcons.logOut,
-                color: AppColors.danger,
-                size: 20.0,
-              ),
-            ),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Keluar dari Akun?'),
-                  content: const Text(
-                    'Anda akan dialihkan kembali ke halaman login.',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Batal'),
-                    ),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        ref.read(authNotifierProvider.notifier).logout();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.danger,
-                        foregroundColor: Colors.white,
-                      ),
-                      child: const Text('Keluar'),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+        padding: const EdgeInsets.only(
+          left: 16.0,
+          right: 16.0,
+          top: 12.0,
+          bottom: 120.0,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ==========================================
-            // 0. GREETING & STATUS DERMAGA PESISIR (HUMAN TOUCH)
-            // ==========================================
-            MotionCard(index: 1, child: _buildHarborGreetingBar(context)),
-
-            const SizedBox(height: 12),
-
-            // ==========================================
             // 1. HEADER & STATUS BAR SPBN (STOK TANGKI)
             // ==========================================
             MotionCard(
-              index: 2,
+              index: 1,
               child: _buildHeaderStatusBar(context, state, settings),
             ),
 
@@ -591,133 +545,6 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
   }
 
   // ==========================================
-  // WIDGET 0: GREETING & STATUS DERMAGA PESISIR
-  // ==========================================
-  Widget _buildHarborGreetingBar(BuildContext context) {
-    final auth = ref.watch(authNotifierProvider);
-    final user = auth.currentUser;
-    final now = DateTime.now();
-    String greeting;
-    if (now.hour >= 4 && now.hour < 11) {
-      greeting = 'Selamat Pagi';
-    } else if (now.hour >= 11 && now.hour < 15) {
-      greeting = 'Selamat Siang';
-    } else if (now.hour >= 15 && now.hour < 18) {
-      greeting = 'Selamat Sore';
-    } else {
-      greeting = 'Selamat Malam';
-    }
-
-    final name = (user?.nama != null && user!.nama.isNotEmpty)
-        ? user.nama
-        : "Moh. Syafi'i";
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F2B48).withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0284C7),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.waves_rounded,
-              color: Colors.white,
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        '$greeting, $name',
-                        style: const TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Text('⚓', style: TextStyle(fontSize: 13)),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                const Row(
-                  children: [
-                    Icon(
-                      Icons.wb_sunny_rounded,
-                      size: 12,
-                      color: Color(0xFFD97706),
-                    ),
-                    SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        'Selat Madura • Ombak 0.4m (Tenang) • Angin 8 knot',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4.5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFDCFCE7),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFF86EFAC)),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.circle_rounded, size: 6, color: Color(0xFF16A34A)),
-                SizedBox(width: 4),
-                Text(
-                  'Nozzle Siap',
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF15803D),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
   // WIDGET 1: HEADER & STATUS BAR SPBN
   // ==========================================
   Widget _buildHeaderStatusBar(
@@ -729,11 +556,11 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF0F2B48),
+        color: const Color(0xFF0D9488),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F2B48).withValues(alpha: 0.2),
+            color: const Color(0xFF0D9488).withValues(alpha: 0.24),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),
@@ -1460,151 +1287,6 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
               ],
             ),
 
-            const SizedBox(height: 16),
-
-            // ==========================================
-            // BAGIAN 1: KARTU IDENTITAS NELAYAN DKP (VERIFIED SMART CARD)
-            // ==========================================
-            Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F2B48),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF0F2B48).withValues(alpha: 0.15),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Expanded(
-                        child: Row(
-                          children: [
-                            Icon(
-                              LucideIcons.idCard,
-                              color: Color(0xFF93C5FD),
-                              size: 16,
-                            ),
-                            SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                'KARTU NELAYAN DKP JAWA TIMUR',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Color(0xFF93C5FD),
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF10B981)
-                              .withValues(alpha: 0.25),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: const Color(0xFF34D399),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              LucideIcons.circleCheck,
-                              size: 11,
-                              color: Color(0xFF34D399),
-                            ),
-                            SizedBox(width: 4),
-                            Text(
-                              'Terverifikasi DKP',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF34D399),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.2),
-                          ),
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            LucideIcons.ship,
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _fishermanNameController.text.isNotEmpty
-                                   ? _fishermanNameController.text
-                                  : "Moh. Syafi'i",
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.3,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Kapal: KM Mina Pasian • Rek: ${_recommendationController.text}',
-                              style: const TextStyle(
-                                color: Color(0xFFCBD5E1),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
             const SizedBox(height: 14),
 
             // 1. Input Nama Lengkap Nelayan
@@ -1719,43 +1401,7 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
               }).toList(),
             ),
 
-            const SizedBox(height: 10),
-
-            // Dropdown Kapasitas Mesin Kapal & Kuota Maksimal (Tersinkronisasi)
-            DropdownButtonFormField<BoatEngineTier>(
-              isExpanded: true,
-              key: ValueKey(_selectedEngine.id),
-              initialValue: _selectedEngine,
-              decoration: const InputDecoration(
-                labelText: 'Kapasitas Mesin Kapal & Kuota',
-                prefixIcon: Icon(
-                  LucideIcons.ship,
-                  color: AppColors.primary,
-                  size: 20.0,
-                ),
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-              ),
-              items: kBoatEngineTiers.map((tier) {
-                return DropdownMenuItem<BoatEngineTier>(
-                  value: tier,
-                  child: Text(
-                    tier.label,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                );
-              }).toList(),
-              onChanged: _onEngineChanged,
-            ),
-
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
 
             // ==========================================
             // BAGIAN 3: METERAN PENGISIAN SOLAR SUBSIDI
@@ -2541,7 +2187,45 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
 
           const SizedBox(height: 10),
 
-          ListView.separated(
+          if (queues.isEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: const Column(
+                children: [
+                  Icon(
+                    LucideIcons.ship,
+                    size: 28,
+                    color: Color(0xFF94A3B8),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Belum Ada Kapal yang Mengantre',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  SizedBox(height: 3),
+                  Text(
+                    'Dispenser SPBN siap melayani. Daftar di atas untuk menjadi antrean pertama (SLR-001).',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: queues.length,

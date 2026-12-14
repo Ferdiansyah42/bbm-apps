@@ -121,43 +121,87 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // ==========================================
-                    // 1. HEADER LEKUKAN ORGANIK BIRU NAVY
+                    // 1. HEADER LEKUKAN ORGANIK DENGAN ILUSTRASI KAPAL SUNRISE
                     // ==========================================
                     SizedBox(
                       height: headerHeight,
                       child: ClipPath(
                         clipper: _HeaderCurveClipper(),
-                        child: Container(
-                          color: const Color(0xFF0F2B48),
-                          padding: EdgeInsets.only(
-                            top: topPadding > 0 ? topPadding + 14 : 44,
-                            left: 28,
-                            right: 28,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'SIANTRI',
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
-                                  letterSpacing: 3.5,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              'assets/images/hero_harbor_sunrise.jpg',
+                              fit: BoxFit.cover,
+                            ),
+                            Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    const Color(0xFF071E3D).withValues(alpha: 0.88),
+                                    const Color(0xFF0F4C81).withValues(alpha: 0.65),
+                                    const Color(0xFF0D9488).withValues(alpha: 0.42),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Welcome back! Log in to continue.',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.white.withValues(alpha: 0.82),
-                                  fontWeight: FontWeight.w400,
-                                  letterSpacing: 0.2,
-                                ),
+                            ),
+                            Padding(
+                              padding: EdgeInsets.only(
+                                top: topPadding > 0 ? topPadding + 14 : 40,
+                                left: 28,
+                                right: 28,
                               ),
-                            ],
-                          ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF59E0B).withValues(alpha: 0.22),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: const Color(0xFFFBBF24).withValues(alpha: 0.6),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'SPBN BRANTA • MADURA',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFFFDE68A),
+                                        letterSpacing: 1.2,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  const Text(
+                                    'SIANTRI SOLAR',
+                                    style: TextStyle(
+                                      fontSize: 23,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                      letterSpacing: 2.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Antrean digital BBM subsidi nelayan yang cepat & transparan.',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: Colors.white.withValues(alpha: 0.90),
+                                      fontWeight: FontWeight.w400,
+                                      letterSpacing: 0.1,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -349,17 +393,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                               const SizedBox(height: 24),
 
-                              // Tombol Login (Pill Solid Biru)
+                              // Tombol Login (Solid Teal Cerah)
                               SizedBox(
                                 height: 52,
                                 child: ElevatedButton(
                                   onPressed: authState.isLoading ? null : _handleLogin,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF0F2B48),
+                                    backgroundColor: const Color(0xFF0D9488),
                                     foregroundColor: Colors.white,
                                     elevation: 2,
                                     shadowColor:
-                                        const Color(0xFF0F2B48).withValues(alpha: 0.25),
+                                        const Color(0xFF0D9488).withValues(alpha: 0.30),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(26),
                                     ),

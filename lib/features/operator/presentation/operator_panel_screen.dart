@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/maritime_mesh_background.dart';
 import '../../../core/widgets/motion_card.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../settings/presentation/settings_screen.dart';
@@ -449,22 +450,15 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
 
     final servingCode = state.currentServingQueue?.queueNumber ?? 'Standby';
 
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F2B48), // Deep Maritime Navy
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F2B48).withValues(alpha: 0.25),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: MaritimeMeshBackground(
+        backgroundColor: const Color(0xFF0D9488),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -667,6 +661,8 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
           ),
         ],
       ),
+        ),
+      ),
     );
   }
 
@@ -753,15 +749,11 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF0F766E), Color(0xFF0D9488)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: const Color(0xFF0D9488),
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0F766E).withValues(alpha: 0.3),
+                    color: const Color(0xFF0D9488).withValues(alpha: 0.28),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   ),
@@ -962,7 +954,7 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
           ),
           const SizedBox(height: 14),
 
-          // Tombol Buka Kamera Scanner QR Interaktif
+          // Tombol Buka Kamera Scanner QR Interaktif (Solid Amber Cerah)
           SizedBox(
             width: double.infinity,
             height: 48,
@@ -974,10 +966,10 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F2B48),
+                backgroundColor: const Color(0xFFF59E0B),
                 foregroundColor: Colors.white,
                 elevation: 2,
-                shadowColor: const Color(0xFF0F2B48).withValues(alpha: 0.3),
+                shadowColor: const Color(0xFFF59E0B).withValues(alpha: 0.30),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),

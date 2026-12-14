@@ -33,89 +33,115 @@ class ProfileScreen extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 120),
         child: Column(
           children: [
-            // Header Profil
-            Container(
-              padding: EdgeInsets.only(
-                top: topPadding + 20,
-                bottom: 30,
-                left: 20,
-                right: 20,
+            // Header Profil dengan Ilustrasi Kapal Pelabuhan Sunrise
+            ClipRRect(
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(32),
+                bottomRight: Radius.circular(32),
               ),
-              decoration: const BoxDecoration(
-                color: Color(0xFF0F2B48),
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(32),
-                  bottomRight: Radius.circular(32),
-                ),
-              ),
-              child: Column(
+              child: Stack(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Profil Nelayan',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/images/hero_harbor_sunrise.jpg',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            const Color(0xFF071E3D).withValues(alpha: 0.86),
+                            const Color(0xFF0F4C81).withValues(alpha: 0.68),
+                            const Color(0xFF0D9488).withValues(alpha: 0.55),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(
-                          LucideIcons.logOut,
-                          size: 24.0,
-                          color: Colors.white70,
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: topPadding + 20,
+                      bottom: 30,
+                      left: 20,
+                      right: 20,
+                    ),
+                    child: Column(
+                      children: [
+                        const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Profil Nelayan',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
                         ),
-                        tooltip: 'Keluar',
-                        onPressed: () {
-                          _showLogoutDialog(context, ref);
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  // Avatar Nelayan
-                  Container(
-                    width: 76,
-                    height: 76,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    child: const Icon(
-                      LucideIcons.user,
-                      color: Colors.white,
-                      size: 40,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF16A34A).withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Text(
-                      'Nelayan Terdaftar DKP Madura',
-                      style: TextStyle(
-                        color: Color(0xFF86EFAC),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
+                        const SizedBox(height: 16),
+                        // Avatar Nelayan dengan Ring Emas Solar (Solid Teal Cerah)
+                        Container(
+                          width: 80,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0D9488),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFFFBBF24),
+                              width: 3,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
+                                blurRadius: 14,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            LucideIcons.user,
+                            color: Colors.white,
+                            size: 40,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          name,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981).withValues(alpha: 0.25),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFF34D399).withValues(alpha: 0.6),
+                            ),
+                          ),
+                          child: const Text(
+                            'Nelayan Terdaftar DKP Madura',
+                            style: TextStyle(
+                              color: Color(0xFFA7F3D0),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -234,7 +260,7 @@ class ProfileScreen extends ConsumerWidget {
                         minHeight: 8,
                         backgroundColor: Color(0xFFE2E8F0),
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          Color(0xFF0284C7),
+                          Color(0xFF0D9488),
                         ),
                       ),
                     ),

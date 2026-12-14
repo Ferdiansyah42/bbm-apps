@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/google_logo_icon.dart';
+import '../../../core/widgets/maritime_mesh_background.dart';
 import '../models/user_account.dart';
 import '../providers/auth_provider.dart';
 
@@ -115,58 +116,62 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ==========================================
-            // 1. HEADER LEKUKAN ORGANIK MARITIM (NAVY)
+            // 1. HEADER LEKUKAN ORGANIK MARITIM MODERN
             // ==========================================
             ClipPath(
               clipper: _RegisterHeaderClipper(),
-              child: Container(
-                color: const Color(0xFF0F2B48),
-                padding: EdgeInsets.only(
-                  top: topPadding > 0 ? topPadding + 10 : 36,
-                  left: 24,
-                  right: 24,
-                  bottom: 40,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Tombol Kembali
-                    InkWell(
-                      onTap: () => Navigator.pop(context),
-                      borderRadius: BorderRadius.circular(24),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          shape: BoxShape.circle,
+              child: MaritimeMeshBackground(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    top: topPadding > 0 ? topPadding + 10 : 36,
+                    left: 24,
+                    right: 24,
+                    bottom: 42,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Tombol Kembali
+                      InkWell(
+                        onTap: () => Navigator.pop(context),
+                        borderRadius: BorderRadius.circular(24),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.25),
+                            ),
+                          ),
+                          child: const Icon(
+                            LucideIcons.arrowLeft,
+                            color: Colors.white,
+                            size: 20,
+                          ),
                         ),
-                        child: const Icon(
-                          LucideIcons.arrowLeft,
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'SIANTRI SOLAR',
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w900,
                           color: Colors.white,
-                          size: 20,
+                          letterSpacing: 2.6,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'SIANTRI SOLAR',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        letterSpacing: 2.8,
+                      const SizedBox(height: 4),
+                      Text(
+                        'Daftar akun nelayan untuk antrean BBM subsidi',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.white.withValues(alpha: 0.90),
+                          fontWeight: FontWeight.w400,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Daftar akun nelayan untuk antrean BBM subsidi',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -391,17 +396,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     const SizedBox(height: 22),
 
                     // ==========================================
-                    // 4. TOMBOL UTAMA REGISTRASI
+                    // 4. TOMBOL UTAMA REGISTRASI (SOLID TEAL CERAH)
                     // ==========================================
                     SizedBox(
                       height: 52,
                       child: ElevatedButton(
                         onPressed: authState.isLoading ? null : _handleRegister,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF0F2B48),
+                          backgroundColor: const Color(0xFF0D9488),
                           foregroundColor: Colors.white,
                           elevation: 2,
-                          shadowColor: const Color(0xFF0F2B48).withValues(alpha: 0.3),
+                          shadowColor: const Color(0xFF0D9488).withValues(alpha: 0.30),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(26),
                           ),

@@ -7,6 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/navigation_provider.dart';
 import '../../../core/repositories/mock_spbn_repository.dart';
 import '../../../core/security/location_security_service.dart';
+import '../../../core/widgets/maritime_mesh_background.dart';
 import '../../../core/widgets/motion_card.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../quota_qr/presentation/digital_pass_screen.dart';
@@ -45,94 +46,137 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
     final topPadding = MediaQuery.of(context).padding.top;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       body: SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: 120), // Ruang untuk floating navbar
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ==========================================
-            // 1. HEADER BIRU MARITIM DINAMIS (SEPERTI DI FOTO)
+            // 1. HEADER HERO MARITIM DENGAN ILUSTRASI KAPAL SUNRISE
             // ==========================================
-            Container(
-              padding: EdgeInsets.only(
-                top: topPadding + 16,
-                left: 22,
-                right: 22,
-                bottom: 80, // Ruang untuk overlap kartu putih
+            ClipRRect(
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(34),
+                bottomRight: Radius.circular(34),
               ),
-              decoration: const BoxDecoration(
-                color: Color(0xFF0F2B48),
-                borderRadius: BorderRadius.only(
-                  bottomLeft: Radius.circular(32),
-                  bottomRight: Radius.circular(32),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Stack(
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Selamat Siang, $displayName',
-                            style: const TextStyle(
-                              color: Color(0xFF93C5FD),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Siap Melaut Hari Ini?',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                        ],
-                      ),
-                      // Tombol Lonceng Notifikasi Glassmorphic
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.2),
-                          ),
+                  Positioned.fill(
+                    child: Image.asset(
+                      'assets/images/hero_harbor_sunrise.jpg',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            const Color(0xFF071E3D).withValues(alpha: 0.85),
+                            const Color(0xFF0F4C81).withValues(alpha: 0.62),
+                            const Color(0xFF0D9488).withValues(alpha: 0.40),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                        child: Stack(
-                          alignment: Alignment.center,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.only(
+                      top: topPadding + 16,
+                      left: 22,
+                      right: 22,
+                      bottom: 84, // Ruang untuk overlap kartu putih
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
-                              LucideIcons.bell,
-                              color: Colors.white,
-                              size: 22,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF59E0B).withValues(alpha: 0.24),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: const Color(0xFFFBBF24).withValues(alpha: 0.65),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Halo, $displayName',
+                                      style: const TextStyle(
+                                        color: Color(0xFFFEF3C7),
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: 0.3,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  const Text(
+                                    'Siap Melaut Hari Ini?',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.3,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            Positioned(
-                              top: 11,
-                              right: 12,
-                              child: Container(
-                                width: 7,
-                                height: 7,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFF59E0B),
-                                  shape: BoxShape.circle,
+                            const SizedBox(width: 12),
+                            // Tombol Lonceng Notifikasi Glassmorphic
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.18),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.28),
                                 ),
+                              ),
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  const Icon(
+                                    LucideIcons.bell,
+                                    color: Colors.white,
+                                    size: 22,
+                                  ),
+                                  Positioned(
+                                    top: 11,
+                                    right: 12,
+                                    child: Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFFF59E0B),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -196,7 +240,7 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             ),
 
             // ==========================================
-            // 3. RADAR DETEKSI OTOMATIS & KETERSEDIAAN SOLAR (TERINTEGRASI DI HOME)
+            // 3. POSTER PROMO SPBN, RADAR OTOMATIS & KETERSEDIAAN SOLAR
             // ==========================================
             Transform.translate(
               offset: const Offset(0, -45),
@@ -204,6 +248,229 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
                   children: [
+                    // 0. BANNER INFO SPBN SOLAR SUBSIDI (KOMPOSISI PENUH & INFORMATIF)
+                    MotionCard(
+                      index: 0,
+                      enableHover: false,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(22),
+                        child: MaritimeMeshBackground(
+                          backgroundColor: const Color(0xFF0D9488),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 9,
+                                              vertical: 3.5,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFF59E0B),
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                            child: const Text(
+                                              'SOLAR SUBSIDI TEPAT SASARAN',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 9.5,
+                                                fontWeight: FontWeight.w900,
+                                                letterSpacing: 0.7,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          const Text(
+                                            'Antre Solar Cepat\nTanpa Ribet di Dermaga',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 15.5,
+                                              fontWeight: FontWeight.w900,
+                                              height: 1.22,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            'Tunjukkan QR Digital saat giliran tiba di nozzle SPBN.',
+                                            style: TextStyle(
+                                              color: Colors.white.withValues(alpha: 0.85),
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    // Kartu Harga Subsidi Glassmorphic di Kanan
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: const Color(0xFFFBBF24).withValues(alpha: 0.50),
+                                          width: 1.2,
+                                        ),
+                                      ),
+                                      child: const Column(
+                                        crossAxisAlignment: CrossAxisAlignment.end,
+                                        children: [
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                LucideIcons.fuel,
+                                                color: Color(0xFFFDE68A),
+                                                size: 13,
+                                              ),
+                                              SizedBox(width: 4),
+                                              Text(
+                                                'BIO SOLAR',
+                                                style: TextStyle(
+                                                  color: Color(0xFFFDE68A),
+                                                  fontSize: 9.5,
+                                                  fontWeight: FontWeight.w800,
+                                                  letterSpacing: 0.6,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          SizedBox(height: 3),
+                                          Text(
+                                            'Rp 6.800',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: -0.3,
+                                            ),
+                                          ),
+                                          Text(
+                                            'per Liter',
+                                            style: TextStyle(
+                                              color: Color(0xFFBAE6FD),
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.10),
+                                    ),
+                                  ),
+                                  child: const Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              LucideIcons.mapPin,
+                                              color: Color(0xFF38BDF8),
+                                              size: 13,
+                                            ),
+                                            SizedBox(width: 5),
+                                            Flexible(
+                                              child: Text(
+                                                '1. Radius GPS',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              LucideIcons.qrCode,
+                                              color: Color(0xFFFBBF24),
+                                              size: 13,
+                                            ),
+                                            SizedBox(width: 5),
+                                            Flexible(
+                                              child: Text(
+                                                '2. Scan QR',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.end,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              LucideIcons.circleCheck,
+                                              color: Color(0xFF34D399),
+                                              size: 13,
+                                            ),
+                                            SizedBox(width: 5),
+                                            Flexible(
+                                              child: Text(
+                                                '3. Isi Solar',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+
                     // A. KARTU DETEKSI RADAR GEOFENCE OTOMATIS
                     MotionCard(
                       index: 1,
@@ -577,10 +844,10 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF0F2B48),
+              backgroundColor: const Color(0xFFF59E0B),
               foregroundColor: Colors.white,
               elevation: 3,
-              shadowColor: const Color(0xFF0F2B48).withValues(alpha: 0.35),
+              shadowColor: const Color(0xFFF59E0B).withValues(alpha: 0.35),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(26),
               ),
@@ -588,14 +855,18 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
             child: const Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(LucideIcons.ticket, size: 20),
+                Icon(LucideIcons.ticket, size: 20, color: Colors.white),
                 SizedBox(width: 8),
-                Text(
-                  'Ambil Tiket Antrean Sekarang',
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.3,
+                Flexible(
+                  child: Text(
+                    'Ambil Tiket Antrean Sekarang',
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.3,
+                      color: Colors.white,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
