@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import '../../features/settings/providers/settings_provider.dart';
 import '../constants/app_constants.dart';
-import '../repositories/mock_spbn_repository.dart';
 import '../utils/haversine_calculator.dart';
 
 /// Status evaluasi spasial dan keamanan GPS nelayan
@@ -23,6 +23,7 @@ class GeofenceSecurityState {
   final GeofenceValidationStatus status;
   final Position? position;
   final double? distanceMeters;
+  final double? radiusMeters;
   final bool isInsideGeofence;
   final bool isMocked;
   final double? accuracy;
@@ -33,6 +34,7 @@ class GeofenceSecurityState {
     required this.status,
     this.position,
     this.distanceMeters,
+    this.radiusMeters,
     this.isInsideGeofence = false,
     this.isMocked = false,
     this.accuracy,
@@ -47,6 +49,29 @@ class GeofenceSecurityState {
       isInsideGeofence &&
       !isMocked &&
       (accuracy ?? 999.0) <= AppConstants.maxAllowedGpsAccuracyMeters;
+
+  /// Apakah pembacaan koordinat GPS tersedia (terlepas dari di dalam/luar radius)
+  bool get hasPosition => position != null && distanceMeters != null;
+
+  /// Format jarak lengkap dalam meter / kilometer
+  String get formattedDistance {
+    final d = distanceMeters;
+    if (d == null) return '-';
+    if (d >= 1000.0) {
+      return '${(d / 1000.0).toStringAsFixed(2)} km (${d.toStringAsFixed(0)} m)';
+    }
+    return '${d.toStringAsFixed(1)} m';
+  }
+
+  /// Format jarak ringkas untuk badge atau header
+  String get formattedShortDistance {
+    final d = distanceMeters;
+    if (d == null) return '-';
+    if (d >= 1000.0) {
+      return '${(d / 1000.0).toStringAsFixed(2)} km';
+    }
+    return '${d.toStringAsFixed(0)} m';
+  }
 
   factory GeofenceSecurityState.initial() => GeofenceSecurityState(
         status: GeofenceValidationStatus.initial,
@@ -72,22 +97,36 @@ class GeofenceSecurityState {
         timestamp: DateTime.now(),
       );
 
-  factory GeofenceSecurityState.mockDetected(Position position) => GeofenceSecurityState(
+  factory GeofenceSecurityState.mockDetected(
+    Position position, {
+    double? distanceMeters,
+    double? radiusMeters,
+  }) =>
+      GeofenceSecurityState(
         status: GeofenceValidationStatus.mockGpsDetected,
         position: position,
+        distanceMeters: distanceMeters,
+        radiusMeters: radiusMeters,
         isMocked: true,
         accuracy: position.accuracy,
         message: LocationSecurityService.mockGpsWarning,
         timestamp: DateTime.now(),
       );
 
-  factory GeofenceSecurityState.accuracyTooLow(Position position) => GeofenceSecurityState(
+  factory GeofenceSecurityState.accuracyTooLow(
+    Position position, {
+    double? distanceMeters,
+    double? radiusMeters,
+  }) =>
+      GeofenceSecurityState(
         status: GeofenceValidationStatus.accuracyTooLow,
         position: position,
+        distanceMeters: distanceMeters,
+        radiusMeters: radiusMeters,
         isMocked: position.isMocked,
         accuracy: position.accuracy,
         message:
-            'Akurasi sinyal GPS lemah (${position.accuracy.toStringAsFixed(1)} m > ${AppConstants.maxAllowedGpsAccuracyMeters} m). Harap bergerak ke dermaga terbuka.',
+            'Akurasi sinyal GPS lemah (${position.accuracy.toStringAsFixed(1)} m > ${AppConstants.maxAllowedGpsAccuracyMeters} m). Harap bergerak ke ruang terbuka.',
         timestamp: DateTime.now(),
       );
 
@@ -100,6 +139,7 @@ class GeofenceSecurityState {
         status: GeofenceValidationStatus.outsideGeofence,
         position: position,
         distanceMeters: distanceMeters,
+        radiusMeters: radiusMeters,
         isInsideGeofence: false,
         isMocked: false,
         accuracy: position.accuracy,
@@ -117,6 +157,7 @@ class GeofenceSecurityState {
         status: GeofenceValidationStatus.validInside,
         position: position,
         distanceMeters: distanceMeters,
+        radiusMeters: radiusMeters,
         isInsideGeofence: true,
         isMocked: false,
         accuracy: position.accuracy,
@@ -135,24 +176,70 @@ class LocationSecurityService {
 
   /// Memeriksa status service GPS aktif dan meminta izin jika diperlukan
   Future<bool> checkPermission() async {
-    final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      return false;
-    }
-
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
+    try {
+      final bool serviceEnabled = await Geolocator.isLocationServiceEnabled()
+          .timeout(const Duration(seconds: 5));
+      if (!serviceEnabled) {
         return false;
       }
-    }
 
-    if (permission == LocationPermission.deniedForever) {
+      LocationPermission permission = await Geolocator.checkPermission()
+          .timeout(const Duration(seconds: 5));
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission()
+            .timeout(const Duration(seconds: 15));
+        if (permission == LocationPermission.denied) {
+          return false;
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        return false;
+      }
+
+      return true;
+    } catch (_) {
       return false;
     }
+  }
 
-    return true;
+  /// Membuka pengaturan lokasi sistem (untuk mengaktifkan GPS)
+  Future<bool> openLocationSettings() async {
+    try {
+      return await Geolocator.openLocationSettings();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Membuka pengaturan izin aplikasi (jika izin lokasi ditolak permanen)
+  Future<bool> openAppSettings() async {
+    try {
+      return await Geolocator.openAppSettings();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Mengambil objek Position GPS asli saat ini (dipakai Admin untuk set titik pusat SPBN/uji)
+  Future<Position?> getRawCurrentPosition() async {
+    final hasAccess = await checkPermission();
+    if (!hasAccess) return null;
+
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 12),
+        ),
+      );
+    } catch (_) {
+      try {
+        return await Geolocator.getLastKnownPosition();
+      } catch (_) {
+        return null;
+      }
+    }
   }
 
   /// Mengevaluasi objek Position secara deterministik
@@ -162,17 +249,7 @@ class LocationSecurityService {
     double spbnLon = AppConstants.defaultSpbnLongitude,
     double radiusMeters = AppConstants.defaultGeofenceRadiusMeters,
   }) {
-    // 1. Deteksi Fake GPS / Mock Location
-    if (position.isMocked) {
-      return GeofenceSecurityState.mockDetected(position);
-    }
-
-    // 2. Validasi Akurasi Sinyal GPS (accuracy <= 35.0 meter)
-    if (position.accuracy > AppConstants.maxAllowedGpsAccuracyMeters) {
-      return GeofenceSecurityState.accuracyTooLow(position);
-    }
-
-    // 3. Hitung jarak menggunakan Haversine Formula (R_bumi = 6.371.000 m)
+    // Hitung jarak menggunakan Haversine Formula (R_bumi = 6.371.000 m)
     final double distance = HaversineCalculator.calculateDistance(
       lat1: position.latitude,
       lon1: position.longitude,
@@ -180,7 +257,25 @@ class LocationSecurityService {
       lon2: spbnLon,
     );
 
-    // 4. Validasi Radius Geofence (distance <= radiusMeters)
+    // 1. Deteksi Fake GPS / Mock Location (kebijakan fail-closed)
+    if (position.isMocked) {
+      return GeofenceSecurityState.mockDetected(
+        position,
+        distanceMeters: distance,
+        radiusMeters: radiusMeters,
+      );
+    }
+
+    // 2. Validasi Akurasi Sinyal GPS (accuracy <= 35.0 meter)
+    if (position.accuracy > AppConstants.maxAllowedGpsAccuracyMeters) {
+      return GeofenceSecurityState.accuracyTooLow(
+        position,
+        distanceMeters: distance,
+        radiusMeters: radiusMeters,
+      );
+    }
+
+    // 3. Validasi Radius Geofence (distance <= radiusMeters)
     if (distance <= radiusMeters) {
       return GeofenceSecurityState.validInside(
         position: position,
@@ -202,30 +297,54 @@ class LocationSecurityService {
     double spbnLon = AppConstants.defaultSpbnLongitude,
     double radiusMeters = AppConstants.defaultGeofenceRadiusMeters,
   }) async {
-    final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      return GeofenceSecurityState.serviceDisabled();
-    }
+    try {
+      final bool serviceEnabled = await Geolocator.isLocationServiceEnabled()
+          .timeout(const Duration(seconds: 5));
+      if (!serviceEnabled) {
+        return GeofenceSecurityState.serviceDisabled();
+      }
 
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
+      LocationPermission permission = await Geolocator.checkPermission()
+          .timeout(const Duration(seconds: 5));
       if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission()
+            .timeout(const Duration(seconds: 15));
+        if (permission == LocationPermission.denied) {
+          return GeofenceSecurityState.permissionDenied();
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
         return GeofenceSecurityState.permissionDenied();
       }
-    }
 
-    if (permission == LocationPermission.deniedForever) {
-      return GeofenceSecurityState.permissionDenied();
-    }
+      Position? position;
+      try {
+        position = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 12),
+          ),
+        );
+      } catch (_) {
+        // Fallback ke posisi terakhir perangkat jika lock satelit baru timeout
+        try {
+          position = await Geolocator.getLastKnownPosition()
+              .timeout(const Duration(seconds: 3));
+        } catch (_) {
+          position = null;
+        }
+      }
 
-    try {
-      final Position position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 10),
-        ),
-      );
+      if (position == null) {
+        return GeofenceSecurityState(
+          status: GeofenceValidationStatus.error,
+          radiusMeters: radiusMeters,
+          message:
+              'Sinyal GPS belum terkunci. Pastikan berada di ruang terbuka lalu tekan Segarkan GPS.',
+          timestamp: DateTime.now(),
+        );
+      }
 
       return evaluatePosition(
         position,
@@ -236,7 +355,8 @@ class LocationSecurityService {
     } catch (e) {
       return GeofenceSecurityState(
         status: GeofenceValidationStatus.error,
-        message: 'Gagal memperoleh koordinat GPS: $e',
+        radiusMeters: radiusMeters,
+        message: 'Sensor GPS tidak tersedia atau gagal diakses: $e',
         timestamp: DateTime.now(),
       );
     }
@@ -277,12 +397,11 @@ final rawPositionStreamProvider = StreamProvider.autoDispose<Position>((ref) asy
 final liveGeofenceSecurityProvider =
     StreamProvider.autoDispose<GeofenceSecurityState>((ref) async* {
   final service = ref.watch(locationSecurityServiceProvider);
-  final stationAsync = ref.watch(spbnStationProvider);
+  final settings = ref.watch(settingsProvider);
 
-  final spbnStation = stationAsync.value;
-  final double spbnLat = spbnStation?.latitude ?? AppConstants.defaultSpbnLatitude;
-  final double spbnLon = spbnStation?.longitude ?? AppConstants.defaultSpbnLongitude;
-  final double radiusMeters = spbnStation?.radiusMeters ?? AppConstants.defaultGeofenceRadiusMeters;
+  final double spbnLat = settings.latitude;
+  final double spbnLon = settings.longitude;
+  final double radiusMeters = settings.radiusMeters;
 
   final hasPermission = await service.checkPermission();
   if (!hasPermission) {
@@ -309,44 +428,105 @@ final liveGeofenceSecurityProvider =
   }
 });
 
-/// AsyncNotifier untuk aksi interaktif (misal tombol refresh lokasi atau simulasi demo)
+/// AsyncNotifier utama untuk pelacakan GPS real-time, evaluasi Haversine & Anti-Mock GPS.
+/// Otomatis tersinkronisasi dengan koordinat & radius yang diatur Admin pada [settingsProvider].
 class GeofenceSecurityNotifier extends AsyncNotifier<GeofenceSecurityState> {
+  StreamSubscription<Position>? _positionSub;
+  Position? _lastRealPosition;
+  bool _isManualSimulation = false;
+
   @override
   FutureOr<GeofenceSecurityState> build() async {
     final service = ref.watch(locationSecurityServiceProvider);
-    final stationAsync = ref.watch(spbnStationProvider);
-    final station = stationAsync.value;
+    final settings = ref.watch(settingsProvider);
 
-    return service.getCurrentLocationSecurity(
-      spbnLat: station?.latitude ?? AppConstants.defaultSpbnLatitude,
-      spbnLon: station?.longitude ?? AppConstants.defaultSpbnLongitude,
-      radiusMeters: station?.radiusMeters ?? AppConstants.defaultGeofenceRadiusMeters,
+    ref.onDispose(() {
+      _positionSub?.cancel();
+      _positionSub = null;
+    });
+
+    // Jika sudah ada posisi GPS asli sebelumnya dan Admin baru mengubah koordinat/radius/saklar,
+    // langsung hitung ulang jarak tanpa menunggu cold-start GPS lagi.
+    if (_lastRealPosition != null && !_isManualSimulation) {
+      _ensureLiveStreamStarted(service);
+      return service.evaluatePosition(
+        _lastRealPosition!,
+        spbnLat: settings.latitude,
+        spbnLon: settings.longitude,
+        radiusMeters: settings.radiusMeters,
+      );
+    }
+
+    final initialResult = await service.getCurrentLocationSecurity(
+      spbnLat: settings.latitude,
+      spbnLon: settings.longitude,
+      radiusMeters: settings.radiusMeters,
     );
+
+    if (initialResult.position != null) {
+      _lastRealPosition = initialResult.position;
+      _ensureLiveStreamStarted(service);
+    }
+
+    return initialResult;
   }
 
-  /// Memindai ulang lokasi GPS perangkat saat ini
+  /// Mulai mendengarkan pergerakan GPS live agar jarak (meter) selalu terbarui otomatis
+  void _ensureLiveStreamStarted(LocationSecurityService service) {
+    if (_positionSub != null) return;
+    try {
+      _positionSub = service.getPositionStream().listen(
+        (position) {
+          if (_isManualSimulation) return;
+          _lastRealPosition = position;
+          final currentSettings = ref.read(settingsProvider);
+          final evaluated = service.evaluatePosition(
+            position,
+            spbnLat: currentSettings.latitude,
+            spbnLon: currentSettings.longitude,
+            radiusMeters: currentSettings.radiusMeters,
+          );
+          state = AsyncValue.data(evaluated);
+        },
+        onError: (_) {
+          // Biarkan state terakhir bertahan jika terjadi gangguan sinyal sementara
+        },
+      );
+    } catch (_) {
+      // Abaikan pada lingkungan tanpa plugin GPS native (misal unit test VM)
+    }
+  }
+
+  /// Memindai ulang lokasi GPS perangkat saat ini secara paksa
   Future<void> refreshLocation() async {
+    _isManualSimulation = false;
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
       final service = ref.read(locationSecurityServiceProvider);
-      final station = ref.read(spbnStationProvider).value;
-      return service.getCurrentLocationSecurity(
-        spbnLat: station?.latitude ?? AppConstants.defaultSpbnLatitude,
-        spbnLon: station?.longitude ?? AppConstants.defaultSpbnLongitude,
-        radiusMeters: station?.radiusMeters ?? AppConstants.defaultGeofenceRadiusMeters,
+      final settings = ref.read(settingsProvider);
+      final result = await service.getCurrentLocationSecurity(
+        spbnLat: settings.latitude,
+        spbnLon: settings.longitude,
+        radiusMeters: settings.radiusMeters,
       );
+      if (result.position != null) {
+        _lastRealPosition = result.position;
+        _ensureLiveStreamStarted(service);
+      }
+      return result;
     });
   }
 
-  /// Metode simulasi untuk mendemokan skenario kepada dosen tanpa harus berada di dermaga Madura
+  /// Metode simulasi untuk skenario unit/demo khusus
   void simulateLocation({
     required double latitude,
     required double longitude,
     required bool isMocked,
     required double accuracy,
   }) {
+    _isManualSimulation = true;
     final service = ref.read(locationSecurityServiceProvider);
-    final station = ref.read(spbnStationProvider).value;
+    final settings = ref.read(settingsProvider);
 
     final mockPosition = Position(
       latitude: latitude,
@@ -364,9 +544,9 @@ class GeofenceSecurityNotifier extends AsyncNotifier<GeofenceSecurityState> {
 
     final evaluation = service.evaluatePosition(
       mockPosition,
-      spbnLat: station?.latitude ?? AppConstants.defaultSpbnLatitude,
-      spbnLon: station?.longitude ?? AppConstants.defaultSpbnLongitude,
-      radiusMeters: station?.radiusMeters ?? AppConstants.defaultGeofenceRadiusMeters,
+      spbnLat: settings.latitude,
+      spbnLon: settings.longitude,
+      radiusMeters: settings.radiusMeters,
     );
 
     state = AsyncValue.data(evaluation);

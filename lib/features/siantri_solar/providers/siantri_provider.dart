@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/security/location_security_service.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../settings/models/spbn_settings.dart';
 import '../models/siantri_models.dart';
@@ -61,6 +62,59 @@ class SiAntriState {
     }
     // Jika Geofencing Aktif, harus berada dalam radius dan bukan Fake GPS
     return isInsideGeofence && !isMockLocation;
+  }
+
+  /// Evaluasi izin pendaftaran antrean menggunakan pembacaan GPS asli [liveGeofence]
+  /// serta kebijakan saklar Geofencing Admin pada [settings].
+  bool canRegisterWithLiveGps(
+    SpbnSettings settings,
+    GeofenceSecurityState? liveGeofence,
+  ) {
+    if (!isAvailable || solarStatus == SolarAvailabilityStatus.empty) {
+      return false;
+    }
+    // Jika Admin mematikan saklar Geofencing (Mode Uji / Dispensasi), antrean tetap dibuka
+    if (!settings.isGeofenceEnabled) {
+      return true;
+    }
+    // Jika Geofencing AKTIF, wajib lolos seluruh validasi GPS asli (fail-closed)
+    return liveGeofence?.canTakeQueue ?? false;
+  }
+
+  /// Pesan alasan mengapa tombol pendaftaran antrean terkunci berdasarkan GPS asli
+  String? getBlockReasonWithLiveGps(
+    SpbnSettings settings,
+    GeofenceSecurityState? liveGeofence,
+  ) {
+    if (!isAvailable || solarStatus == SolarAvailabilityStatus.empty) {
+      return 'Stok solar SPBN sedang habis. Pendaftaran antrean sementara ditutup.';
+    }
+    if (!settings.isGeofenceEnabled) {
+      return null;
+    }
+    if (liveGeofence == null ||
+        liveGeofence.status == GeofenceValidationStatus.initial ||
+        liveGeofence.status == GeofenceValidationStatus.checking) {
+      return 'Sedang memindai sinyal GPS perangkat. Mohon tunggu atau tekan Segarkan GPS.';
+    }
+    switch (liveGeofence.status) {
+      case GeofenceValidationStatus.validInside:
+        return null;
+      case GeofenceValidationStatus.mockGpsDetected:
+        return 'Terdeteksi aplikasi Fake GPS / Mock Location. Matikan lokasi palsu untuk mengambil antrean.';
+      case GeofenceValidationStatus.accuracyTooLow:
+        return 'Akurasi GPS terlalu lemah (±${(liveGeofence.accuracy ?? 0).toStringAsFixed(0)} m > 35 m). Berpindah ke ruang terbuka lalu segarkan GPS.';
+      case GeofenceValidationStatus.outsideGeofence:
+        return 'Anda berada di luar radius SPBN (${liveGeofence.formattedShortDistance} > ${settings.radiusMeters.toStringAsFixed(0)} m). Dekati SPBN untuk mendaftar.';
+      case GeofenceValidationStatus.serviceDisabled:
+        return 'GPS perangkat dalam keadaan mati. Aktifkan layanan lokasi (GPS) pada smartphone Anda.';
+      case GeofenceValidationStatus.permissionDenied:
+        return 'Izin lokasi GPS ditolak. Izinkan akses lokasi presisi agar posisi Anda dapat diverifikasi.';
+      case GeofenceValidationStatus.error:
+      case GeofenceValidationStatus.initial:
+      case GeofenceValidationStatus.checking:
+        return liveGeofence.message;
+    }
   }
 
   SiAntriState copyWith({

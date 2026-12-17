@@ -7,6 +7,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/motion_card.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../settings/models/spbn_settings.dart';
 import '../../settings/presentation/settings_screen.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../siantri_solar/models/siantri_models.dart';
@@ -575,7 +576,12 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
+
+                    // Kartu Kontrol Cepat Geofencing GPS (Khusus Admin/Operator)
+                    _buildAdminGeofenceControlCard(context, settings),
+
+                    const SizedBox(height: 14),
 
                     // ==========================================
                     // 3. KONTEN DINAMIS SESUAI TAB AKTIF
@@ -636,6 +642,103 @@ class _OperatorPanelScreenState extends ConsumerState<OperatorPanelScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Kartu Kontrol Cepat Hidup/Matikan Geofencing GPS Khusus Admin
+  Widget _buildAdminGeofenceControlCard(
+    BuildContext context,
+    SpbnSettings settings,
+  ) {
+    final bool isOn = settings.isGeofenceEnabled;
+    final Color accentColor =
+        isOn ? const Color(0xFF0D9488) : const Color(0xFF2563EB);
+    final Color bgColor =
+        isOn ? const Color(0xFFF0FDFA) : const Color(0xFFEFF6FF);
+    final Color borderColor =
+        isOn ? const Color(0xFF99F6E4) : const Color(0xFFBFDBFE);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor, width: 1.2),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isOn ? LucideIcons.radar : LucideIcons.shieldOff,
+              color: accentColor,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isOn
+                      ? 'Validasi GPS Geofence: AKTIF'
+                      : 'Validasi GPS Geofence: NONAKTIF',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: accentColor,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  isOn
+                      ? 'Nelayan wajib ≤ ${settings.radiusMeters.toStringAsFixed(0)} m & bukan Fake GPS'
+                      : 'Mode uji jarak jauh aktif (bisa daftar dari kampus/luar radius)',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF475569),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Atur Titik Koordinat & Radius',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SettingsScreen()),
+              );
+            },
+            icon: Icon(LucideIcons.mapPin, size: 18, color: accentColor),
+          ),
+          Switch(
+            value: isOn,
+            activeThumbColor: accentColor,
+            onChanged: (value) {
+              ref.read(settingsProvider.notifier).setGeofenceEnabled(value);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    value
+                        ? 'Geofencing GPS DIAKTIFKAN. Nelayan wajib berada dalam radius ${settings.radiusMeters.toStringAsFixed(0)} m.'
+                        : 'Geofencing GPS DIMATIKAN (Mode Uji Jarak Jauh). Nelayan dapat mendaftar dari luar radius.',
+                  ),
+                  backgroundColor: value ? AppColors.success : AppColors.info,
+                  behavior: SnackBarBehavior.floating,
+                  duration: const Duration(seconds: 2),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }

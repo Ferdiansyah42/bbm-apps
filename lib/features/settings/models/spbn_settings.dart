@@ -1,15 +1,15 @@
 import '../../../core/constants/app_constants.dart';
 
-/// Model konfigurasi stasiun SPBN dan pengaturan Geofencing
+/// Model konfigurasi stasiun SPBN dan pengaturan Geofencing (Khusus Admin/Operator)
 class SpbnSettings {
-  final bool isGeofenceEnabled; // Default false (Mode Bebas Uji)
+  final bool isGeofenceEnabled; // Default true (Validasi GPS aktif, dapat dimatikan Admin untuk uji jarak jauh)
   final String spbnName;
   final double latitude;
   final double longitude;
   final double radiusMeters;
 
   const SpbnSettings({
-    this.isGeofenceEnabled = false,
+    this.isGeofenceEnabled = true,
     this.spbnName = AppConstants.defaultSpbnName,
     this.latitude = AppConstants.defaultSpbnLatitude,
     this.longitude = AppConstants.defaultSpbnLongitude,

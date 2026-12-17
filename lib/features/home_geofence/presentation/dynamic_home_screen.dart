@@ -11,6 +11,8 @@ import '../../../core/widgets/maritime_mesh_background.dart';
 import '../../../core/widgets/motion_card.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../quota_qr/presentation/digital_pass_screen.dart';
+import '../../settings/models/spbn_settings.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../../siantri_solar/models/siantri_models.dart';
 import '../../siantri_solar/presentation/digital_receipt_sheet.dart';
 import '../../siantri_solar/providers/siantri_provider.dart';
@@ -35,8 +37,9 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
     final letterAsync = ref.watch(recommendationLetterProvider);
     final activeTicket = ref.watch(activeTicketProvider);
 
-    // Data Radar & Deteksi Geofence Otomatis
+    // Data Radar & Deteksi Geofence Otomatis (GPS Asli)
     final geofenceState = ref.watch(geofenceSecurityNotifierProvider);
+    final settings = ref.watch(settingsProvider);
 
     // Data Ketersediaan Solar & Antrean Realtime
     final siantriState = ref.watch(siAntriProvider);
@@ -471,11 +474,16 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
 
                     const SizedBox(height: 14),
 
-                    // A. KARTU DETEKSI RADAR GEOFENCE OTOMATIS
+                    // A. KARTU DETEKSI RADAR GEOFENCE OTOMATIS (GPS ASLI)
                     MotionCard(
                       index: 1,
                       enableHover: false,
-                      child: _buildAutoRadarDetectionCard(context, ref, geofenceState.value),
+                      child: _buildAutoRadarDetectionCard(
+                        context,
+                        ref,
+                        geofenceState,
+                        settings,
+                      ),
                     ),
 
                     const SizedBox(height: 14),
@@ -808,70 +816,188 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
 
         const SizedBox(height: 18),
 
-        // Tombol Aksi Utama
-        SizedBox(
-          height: 52,
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () {
-              final currentActive = ref.read(activeTicketProvider);
-              if (currentActive != null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Anda sudah memiliki tiket antrean aktif (${currentActive.queueNumber})'),
-                    backgroundColor: const Color(0xFFF59E0B),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-                return;
+        // Tombol Aksi Utama (Terhubung ke Validasi GPS Asli & Saklar Admin)
+        Builder(
+          builder: (context) {
+            final siantriState = ref.watch(siAntriProvider);
+            final settings = ref.watch(settingsProvider);
+            final geofenceAsync = ref.watch(geofenceSecurityNotifierProvider);
+            final liveGeofence = geofenceAsync.value;
+            final isAllowed = siantriState.canRegisterWithLiveGps(
+              settings,
+              liveGeofence,
+            );
+            final blockReason = siantriState.getBlockReasonWithLiveGps(
+              settings,
+              liveGeofence,
+            );
+            final isMock =
+                liveGeofence?.status == GeofenceValidationStatus.mockGpsDetected;
+            final isGpsLoading = geofenceAsync.isLoading &&
+                settings.isGeofenceEnabled &&
+                liveGeofence == null;
+
+            String buttonLabel = 'Ambil Tiket Antrean Sekarang';
+            if (!isAllowed) {
+              if (isMock) {
+                buttonLabel = 'Diblokir — Fake GPS Terdeteksi';
+              } else if (isGpsLoading) {
+                buttonLabel = 'Memindai Lokasi GPS...';
+              } else if (liveGeofence?.status ==
+                  GeofenceValidationStatus.outsideGeofence) {
+                buttonLabel =
+                    'Di Luar Radius (${liveGeofence!.formattedShortDistance})';
+              } else {
+                buttonLabel = 'Antrean Terkunci (Validasi GPS)';
               }
+            }
 
-              final newTicket = ref.read(siAntriProvider.notifier).registerQueue(
-                    fishermanName: displayName,
-                    recommendationNumber: 'REK-DKP-2026-084',
-                    engineTier: kBoatEngineTiers[0],
-                    requestedLiters: _selectedLiters.toDouble(),
-                  );
-
-              ref.read(activeTicketProvider.notifier).setTicket(newTicket);
-
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Tiket antrean #${newTicket.queueNumber} berhasil diterbitkan!'),
-                  backgroundColor: AppColors.success,
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFF59E0B),
-              foregroundColor: Colors.white,
-              elevation: 3,
-              shadowColor: const Color(0xFFF59E0B).withValues(alpha: 0.35),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(26),
-              ),
-            ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(LucideIcons.ticket, size: 20, color: Colors.white),
-                SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    'Ambil Tiket Antrean Sekarang',
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.3,
-                      color: Colors.white,
+                SizedBox(
+                  height: 52,
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: isAllowed
+                        ? () {
+                            final currentActive = ref.read(activeTicketProvider);
+                            if (currentActive != null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Anda sudah memiliki tiket antrean aktif (${currentActive.queueNumber})',
+                                  ),
+                                  backgroundColor: const Color(0xFFF59E0B),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                              return;
+                            }
+
+                            final newTicket = ref
+                                .read(siAntriProvider.notifier)
+                                .registerQueue(
+                                  fishermanName: displayName,
+                                  recommendationNumber: 'REK-DKP-2026-084',
+                                  engineTier: kBoatEngineTiers[0],
+                                  requestedLiters: _selectedLiters.toDouble(),
+                                );
+
+                            ref
+                                .read(activeTicketProvider.notifier)
+                                .setTicket(newTicket);
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Tiket antrean #${newTicket.queueNumber} berhasil diterbitkan!',
+                                ),
+                                backgroundColor: AppColors.success,
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                          }
+                        : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFF59E0B),
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: isMock
+                          ? const Color(0xFFFEE2E2)
+                          : const Color(0xFFE2E8F0),
+                      disabledForegroundColor: isMock
+                          ? AppColors.danger
+                          : const Color(0xFF64748B),
+                      elevation: isAllowed ? 3 : 0,
+                      shadowColor:
+                          const Color(0xFFF59E0B).withValues(alpha: 0.35),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(26),
+                      ),
                     ),
-                    overflow: TextOverflow.ellipsis,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          isAllowed
+                              ? LucideIcons.ticket
+                              : (isMock
+                                  ? LucideIcons.triangleAlert
+                                  : LucideIcons.lock),
+                          size: 20,
+                          color: isAllowed
+                              ? Colors.white
+                              : (isMock
+                                  ? AppColors.danger
+                                  : const Color(0xFF64748B)),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            buttonLabel,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.2,
+                              color: isAllowed
+                                  ? Colors.white
+                                  : (isMock
+                                      ? AppColors.danger
+                                      : const Color(0xFF475569)),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
+                if (!isAllowed && blockReason != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isMock
+                          ? const Color(0xFFFEF2F2)
+                          : const Color(0xFFFFF7ED),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isMock
+                            ? const Color(0xFFFECACA)
+                            : const Color(0xFFFED7AA),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          isMock ? LucideIcons.shieldAlert : LucideIcons.info,
+                          size: 14,
+                          color: isMock ? AppColors.danger : AppColors.warning,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            blockReason,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: isMock
+                                  ? AppColors.danger
+                                  : const Color(0xFF9A3412),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
-            ),
-          ),
+            );
+          },
         ),
       ],
     );
@@ -1369,25 +1495,132 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
     );
   }
 
-  /// Kartu Deteksi Otomatis Radar Geofence (menggantikan tab radar di navbar)
+  /// Kartu Deteksi Otomatis Radar Geofence berbasis GPS Asli
   Widget _buildAutoRadarDetectionCard(
     BuildContext context,
     WidgetRef ref,
-    GeofenceSecurityState? geofence,
+    AsyncValue<GeofenceSecurityState> geofenceAsync,
+    SpbnSettings settings,
   ) {
-    final bool isInside = geofence?.isInsideGeofence ?? true;
-    final double distance = geofence?.distanceMeters ?? 150.0;
-    final bool isChecking = geofence?.status == GeofenceValidationStatus.checking;
+    final geofence = geofenceAsync.value;
+    final bool isChecking =
+        geofenceAsync.isLoading ||
+        geofence?.status == GeofenceValidationStatus.checking;
+    final bool isGeofenceOn = settings.isGeofenceEnabled;
+    final status = geofence?.status;
+
+    Color borderColor;
+    Color badgeBg;
+    Color accentColor;
+    IconData icon;
+    String title;
+    String subtitle;
+    String? actionLabel;
+    VoidCallback? actionCallback;
+
+    if (isChecking && geofence == null) {
+      borderColor = const Color(0xFFBFDBFE);
+      badgeBg = const Color(0xFFEFF6FF);
+      accentColor = const Color(0xFF2563EB);
+      icon = LucideIcons.radar;
+      title = 'Memindai Lokasi GPS...';
+      subtitle = 'Mengukur jarak ke ${settings.spbnName}';
+    } else if (!isGeofenceOn) {
+      // Admin menonaktifkan pembatasan radius untuk uji jarak jauh, namun jarak GPS asli tetap ditampilkan
+      borderColor = const Color(0xFFBFDBFE);
+      badgeBg = const Color(0xFFEFF6FF);
+      accentColor = const Color(0xFF1D4ED8);
+      icon = LucideIcons.shieldOff;
+      title = 'Mode Uji Jarak Jauh (Admin)';
+      if (geofence != null && geofence.hasPosition) {
+        final acc = (geofence.accuracy ?? 0).toStringAsFixed(0);
+        subtitle =
+            'Jarak GPS asli: ${geofence.formattedShortDistance} • Akurasi ±$acc m • Radius bebas';
+      } else {
+        subtitle =
+            'Pembatasan radius dimatikan oleh Admin • Pendaftaran antrean dibuka';
+      }
+    } else if (status == GeofenceValidationStatus.mockGpsDetected) {
+      borderColor = const Color(0xFFFECACA);
+      badgeBg = const Color(0xFFFEE2E2);
+      accentColor = AppColors.danger;
+      icon = LucideIcons.triangleAlert;
+      title = 'Fake GPS Terdeteksi (Diblokir)';
+      subtitle = 'Matikan aplikasi lokasi palsu untuk membuka akses antrean.';
+    } else if (status == GeofenceValidationStatus.serviceDisabled) {
+      borderColor = const Color(0xFFFED7AA);
+      badgeBg = const Color(0xFFFEF3C7);
+      accentColor = const Color(0xFFD97706);
+      icon = LucideIcons.mapPinOff;
+      title = 'GPS Perangkat Nonaktif';
+      subtitle = 'Aktifkan layanan lokasi (GPS) pada HP Anda.';
+      actionLabel = 'Aktifkan';
+      actionCallback = () async {
+        await ref.read(locationSecurityServiceProvider).openLocationSettings();
+      };
+    } else if (status == GeofenceValidationStatus.permissionDenied) {
+      borderColor = const Color(0xFFFECACA);
+      badgeBg = const Color(0xFFFEE2E2);
+      accentColor = AppColors.danger;
+      icon = LucideIcons.shieldAlert;
+      title = 'Izin Lokasi Ditolak';
+      subtitle = 'Izinkan akses lokasi presisi agar jarak SPBN terverifikasi.';
+      actionLabel = 'Izinkan';
+      actionCallback = () async {
+        final granted =
+            await ref.read(locationSecurityServiceProvider).checkPermission();
+        if (!granted) {
+          await ref.read(locationSecurityServiceProvider).openAppSettings();
+        }
+        await ref
+            .read(geofenceSecurityNotifierProvider.notifier)
+            .refreshLocation();
+      };
+    } else if (status == GeofenceValidationStatus.accuracyTooLow) {
+      borderColor = const Color(0xFFFED7AA);
+      badgeBg = const Color(0xFFFEF3C7);
+      accentColor = const Color(0xFFD97706);
+      icon = LucideIcons.wifiOff;
+      final acc = (geofence?.accuracy ?? 0).toStringAsFixed(0);
+      title = 'Akurasi GPS Lemah (±$acc m)';
+      subtitle = geofence?.hasPosition == true
+          ? 'Jarak ${geofence!.formattedShortDistance} • Pindah ke ruang terbuka (≤ 35 m)'
+          : 'Batas galat maksimal 35 m • Berpindah ke ruang terbuka';
+    } else if (status == GeofenceValidationStatus.validInside &&
+        geofence != null) {
+      borderColor = const Color(0xFFBBF7D0);
+      badgeBg = const Color(0xFFDCFCE7);
+      accentColor = const Color(0xFF16A34A);
+      icon = LucideIcons.radar;
+      final acc = (geofence.accuracy ?? 0).toStringAsFixed(0);
+      title = 'Dalam Radius SPBN (${geofence.formattedShortDistance})';
+      subtitle =
+          'GPS terverifikasi • Akurasi ±$acc m • Batas ${settings.radiusMeters.toStringAsFixed(0)} m';
+    } else if (status == GeofenceValidationStatus.outsideGeofence &&
+        geofence != null) {
+      borderColor = const Color(0xFFFED7AA);
+      badgeBg = const Color(0xFFFEF3C7);
+      accentColor = const Color(0xFFD97706);
+      icon = LucideIcons.mapPinOff;
+      final acc = (geofence.accuracy ?? 0).toStringAsFixed(0);
+      title = 'Di Luar Radius (${geofence.formattedShortDistance})';
+      subtitle =
+          'Batas ${settings.radiusMeters.toStringAsFixed(0)} m • Akurasi ±$acc m • Menuju dermaga';
+    } else {
+      borderColor = const Color(0xFFE2E8F0);
+      badgeBg = const Color(0xFFF1F5F9);
+      accentColor = const Color(0xFF475569);
+      icon = LucideIcons.locateOff;
+      title = 'Sinyal GPS Belum Terkunci';
+      subtitle = geofence?.message ?? 'Tekan segarkan untuk memindai posisi GPS.';
+    }
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isInside ? const Color(0xFFBBF7D0) : const Color(0xFFFED7AA),
-          width: 1.2,
-        ),
+        border: Border.all(color: borderColor, width: 1.2),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF0F2B48).withValues(alpha: 0.05),
@@ -1398,19 +1631,11 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
       ),
       child: Row(
         children: [
-          // Ikon Radar Berdenyut
           Container(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(
-              color: isInside ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              isInside ? LucideIcons.radar : LucideIcons.mapPinOff,
-              color: isInside ? const Color(0xFF16A34A) : const Color(0xFFD97706),
-              size: 24,
-            ),
+            decoration: BoxDecoration(color: badgeBg, shape: BoxShape.circle),
+            child: Icon(icon, color: accentColor, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1424,25 +1649,29 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                       height: 8,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: isInside ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                        color: accentColor,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      isInside ? 'Dalam Radius SPBN Branta' : 'Di Luar Radius SPBN',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: isInside ? const Color(0xFF16A34A) : const Color(0xFFD97706),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.bold,
+                          color: accentColor,
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  isInside
-                      ? 'Otomatis terdeteksi: Jarak ${distance.toInt()} m • Siap Isi Solar'
-                      : 'Jarak ${distance.toInt()} m dari SPBN • Menuju dermaga',
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 11,
                     color: Color(0xFF64748B),
@@ -1451,16 +1680,33 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
               ],
             ),
           ),
-          // Tombol Refresh Lokasi GPS
+          if (actionLabel != null && actionCallback != null)
+            TextButton(
+              onPressed: actionCallback,
+              style: TextButton.styleFrom(
+                foregroundColor: accentColor,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 32),
+              ),
+              child: Text(
+                actionLabel,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
           IconButton(
-            tooltip: 'Deteksi Ulang GPS',
+            tooltip: 'Segarkan GPS',
             onPressed: isChecking
                 ? null
                 : () {
-                    ref.read(geofenceSecurityNotifierProvider.notifier).refreshLocation();
+                    ref
+                        .read(geofenceSecurityNotifierProvider.notifier)
+                        .refreshLocation();
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Lokasi GPS & Radar SPBN diperbarui otomatis.'),
+                        content: Text('Memindai ulang sinyal GPS perangkat...'),
                         duration: Duration(seconds: 1),
                         behavior: SnackBarBehavior.floating,
                       ),
@@ -1472,7 +1718,11 @@ class _DynamicHomeScreenState extends ConsumerState<DynamicHomeScreen> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(LucideIcons.rotateCw, size: 20, color: Color(0xFF0F2B48)),
+                : const Icon(
+                    LucideIcons.rotateCw,
+                    size: 20,
+                    color: Color(0xFF0F2B48),
+                  ),
           ),
         ],
       ),

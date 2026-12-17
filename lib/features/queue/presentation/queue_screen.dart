@@ -7,6 +7,7 @@ import '../../../core/models/models.dart';
 import '../../../core/repositories/mock_spbn_repository.dart';
 import '../../../core/security/location_security_service.dart';
 import '../../../core/utils/formatters.dart';
+import '../../settings/providers/settings_provider.dart';
 
 class QueueScreen extends ConsumerStatefulWidget {
   const QueueScreen({super.key});
@@ -91,12 +92,14 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
     final queueAsync = ref.watch(activeQueueNotifierProvider);
     final geofenceState = ref.watch(geofenceSecurityNotifierProvider);
     final letterAsync = ref.watch(recommendationLetterProvider);
+    final settings = ref.watch(settingsProvider);
 
     final QueueTicket? activeTicket = queueAsync.value;
     final bool hasActiveQueue = activeTicket != null && activeTicket.isWaiting;
 
     final geofence = geofenceState.value;
-    final bool isGeofenceValid = geofence?.canTakeQueue ?? false;
+    final bool isGeofenceValid =
+        !settings.isGeofenceEnabled || (geofence?.canTakeQueue ?? false);
     final bool isQuotaAvailable = letterAsync.value?.isQuotaAvailable ?? true;
     final bool canTakeQueue = isGeofenceValid && isQuotaAvailable && !hasActiveQueue;
 

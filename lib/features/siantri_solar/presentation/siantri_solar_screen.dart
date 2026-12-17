@@ -6,11 +6,11 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/providers/navigation_provider.dart';
+import '../../../core/security/location_security_service.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/motion_card.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../settings/models/spbn_settings.dart';
-import '../../settings/presentation/settings_screen.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../models/siantri_models.dart';
 import '../providers/siantri_provider.dart';
@@ -141,10 +141,17 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
     );
   }
 
-  void _openSettings() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const SettingsScreen()),
+  Future<void> _refreshGpsLocation() async {
+    await ref
+        .read(geofenceSecurityNotifierProvider.notifier)
+        .refreshLocation();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Lokasi GPS & jarak SPBN berhasil diperbarui.'),
+        duration: Duration(seconds: 1),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -286,7 +293,10 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(siAntriProvider);
     final settings = ref.watch(settingsProvider);
-    final isAllowed = state.canRegister(settings);
+    final geofenceAsync = ref.watch(geofenceSecurityNotifierProvider);
+    final liveGeofence = geofenceAsync.value;
+    final isAllowed = state.canRegisterWithLiveGps(settings, liveGeofence);
+    final blockReason = state.getBlockReasonWithLiveGps(settings, liveGeofence);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -375,7 +385,7 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Pengaturan SPBN & Geofencing',
+            tooltip: 'Segarkan Lokasi GPS',
             icon: Container(
               padding: const EdgeInsets.all(7),
               decoration: BoxDecoration(
@@ -383,13 +393,19 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
-              child: const Icon(
-                LucideIcons.settings,
-                color: AppColors.primary,
-                size: 20.0,
-              ),
+              child: geofenceAsync.isLoading
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(
+                      LucideIcons.locateFixed,
+                      color: AppColors.primary,
+                      size: 20.0,
+                    ),
             ),
-            onPressed: _openSettings,
+            onPressed: geofenceAsync.isLoading ? null : _refreshGpsLocation,
           ),
           const SizedBox(width: 6),
         ],
@@ -415,11 +431,15 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
             const SizedBox(height: 14),
 
             // ==========================================
-            // 2. KARTU STATUS GEOFENCING (RADAR DERMAGA)
+            // 2. KARTU STATUS GEOFENCING (RADAR GPS ASLI)
             // ==========================================
             MotionCard(
               index: 3,
-              child: _buildGeofencingStatusCard(context, state, settings),
+              child: _buildGeofencingStatusCard(
+                context,
+                settings,
+                geofenceAsync,
+              ),
             ),
 
             const SizedBox(height: 14),
@@ -436,6 +456,8 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
                   state,
                   settings,
                   isAllowed,
+                  blockReason,
+                  liveGeofence,
                 ),
               ),
               const SizedBox(height: 14),
@@ -921,106 +943,19 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
   }
 
   // ==========================================
-  // WIDGET 2: KARTU STATUS GEOFENCING (RADAR DERMAGA)
+  // WIDGET 2: KARTU STATUS GEOFENCING (RADAR GPS ASLI)
   // ==========================================
   Widget _buildGeofencingStatusCard(
     BuildContext context,
-    SiAntriState state,
     SpbnSettings settings,
+    AsyncValue<GeofenceSecurityState> geofenceAsync,
   ) {
-    if (!settings.isGeofenceEnabled) {
-      // ----------------------------------------------------
-      // MODE BEBAS UJI (GEOFENCING DINONAKTIFKAN / DEFAULT)
-      // ----------------------------------------------------
-      return Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFBFDBFE), width: 1.2),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF3B82F6).withValues(alpha: 0.06),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFBFDBFE)),
-                  ),
-                  child: const Icon(
-                    LucideIcons.radar,
-                    color: Color(0xFF2563EB),
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFDBEAFE),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          'Mode Bebas Uji (Geofencing Dinonaktifkan)',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF1D4ED8),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      const Text(
-                        'Pendaftaran antrean aktif dari mana saja tanpa pembatasan lokasi GPS.',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          color: Color(0xFF475569),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: _openSettings,
-                  icon: const Icon(LucideIcons.sliders, size: 14),
-                  label: const Text(
-                    'Atur',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF1D4ED8),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-    }
-
-    // ----------------------------------------------------
-    // MODE GEOFENCING AKTIF (VALIDASI GPS KETAT)
-    // ----------------------------------------------------
-    final bool isInside = state.isInsideGeofence;
-    final bool isMock = state.isMockLocation;
+    final geofence = geofenceAsync.value;
+    final bool isLoading =
+        geofenceAsync.isLoading ||
+        geofence?.status == GeofenceValidationStatus.checking;
+    final status = geofence?.status;
+    final pos = geofence?.position;
 
     Color cardBg;
     Color borderColor;
@@ -1028,33 +963,102 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
     IconData statusIcon;
     String badgeTitle;
     String subtitleText;
+    String? actionLabel;
+    VoidCallback? actionCallback;
 
-    if (isMock) {
+    if (!settings.isGeofenceEnabled) {
+      // Admin mematikan penguncian Geofencing (Mode Uji Jarak Jauh),
+      // namun pembacaan jarak GPS asli tetap ditampilkan transparan.
+      cardBg = const Color(0xFFEFF6FF);
+      borderColor = const Color(0xFFBFDBFE);
+      iconColor = const Color(0xFF1D4ED8);
+      statusIcon = LucideIcons.shieldOff;
+      badgeTitle = 'Mode Uji Jarak Jauh (Diatur Admin)';
+      subtitleText = geofence != null && geofence.hasPosition
+          ? 'Jarak GPS Anda: ${geofence.formattedDistance} dari SPBN. Penguncian radius sementara dinonaktifkan Admin.'
+          : 'Penguncian radius GPS dinonaktifkan Admin. Pendaftaran antrean dapat dilakukan dari luar radius SPBN.';
+    } else if (isLoading && geofence == null) {
+      cardBg = const Color(0xFFF8FAFC);
+      borderColor = const Color(0xFFCBD5E1);
+      iconColor = const Color(0xFF0284C7);
+      statusIcon = LucideIcons.radar;
+      badgeTitle = 'Memindai Sinyal GPS Asli...';
+      subtitleText =
+          'Menghitung jarak Haversine ke ${settings.spbnName} (Batas ${settings.radiusMeters.toStringAsFixed(0)} m).';
+    } else if (status == GeofenceValidationStatus.mockGpsDetected) {
       cardBg = const Color(0xFFFEF2F2);
       borderColor = const Color(0xFFFECACA);
       iconColor = AppColors.danger;
       statusIcon = LucideIcons.triangleAlert;
       badgeTitle = 'TERDETEKSI LOKASI PALSU (FAKE GPS)';
       subtitleText =
-          'Akses antrean diblokir demi keamanan kuota subsidi nelayan.';
-    } else if (isInside) {
+          'Akses antrean diblokir otomatis demi keamanan kuota subsidi nelayan. Matikan aplikasi lokasi palsu.';
+    } else if (status == GeofenceValidationStatus.serviceDisabled) {
+      cardBg = const Color(0xFFFFF7ED);
+      borderColor = const Color(0xFFFED7AA);
+      iconColor = AppColors.warning;
+      statusIcon = LucideIcons.mapPinOff;
+      badgeTitle = 'Layanan GPS Perangkat Nonaktif';
+      subtitleText =
+          'Aktifkan GPS smartphone agar jarak ke dermaga SPBN dapat diverifikasi.';
+      actionLabel = 'Aktifkan GPS';
+      actionCallback = () async {
+        await ref.read(locationSecurityServiceProvider).openLocationSettings();
+      };
+    } else if (status == GeofenceValidationStatus.permissionDenied) {
+      cardBg = const Color(0xFFFEF2F2);
+      borderColor = const Color(0xFFFECACA);
+      iconColor = AppColors.danger;
+      statusIcon = LucideIcons.shieldAlert;
+      badgeTitle = 'Izin Lokasi GPS Ditolak';
+      subtitleText =
+          'Aplikasi memerlukan izin lokasi presisi untuk memvalidasi radius antrean SPBN.';
+      actionLabel = 'Izinkan';
+      actionCallback = () async {
+        final granted =
+            await ref.read(locationSecurityServiceProvider).checkPermission();
+        if (!granted) {
+          await ref.read(locationSecurityServiceProvider).openAppSettings();
+        }
+        await _refreshGpsLocation();
+      };
+    } else if (status == GeofenceValidationStatus.accuracyTooLow) {
+      cardBg = const Color(0xFFFFF7ED);
+      borderColor = const Color(0xFFFED7AA);
+      iconColor = AppColors.warning;
+      statusIcon = LucideIcons.wifiOff;
+      final acc = (geofence?.accuracy ?? 0).toStringAsFixed(1);
+      badgeTitle = 'Akurasi Sinyal GPS Lemah (±$acc m)';
+      subtitleText =
+          'Galat GPS melebihi batas toleransi 35 m. Harap berpindah ke ruang terbuka lalu segarkan GPS.';
+    } else if (status == GeofenceValidationStatus.validInside &&
+        geofence != null) {
       cardBg = const Color(0xFFF0FDF4);
       borderColor = const Color(0xFFBBF7D0);
       iconColor = AppColors.success;
       statusIcon = LucideIcons.circleCheck;
       badgeTitle =
-          'Di Dalam Radius SPBN (${state.currentDistanceMeters.toStringAsFixed(0)} m)';
+          'Di Dalam Radius SPBN (${geofence.formattedShortDistance})';
       subtitleText =
-          'Lokasi GPS valid di dermaga SPBN (Maks ${settings.radiusMeters.toStringAsFixed(0)} m).';
-    } else {
+          'Lokasi GPS valid di area SPBN (Batas maks ${settings.radiusMeters.toStringAsFixed(0)} m).';
+    } else if (status == GeofenceValidationStatus.outsideGeofence &&
+        geofence != null) {
       cardBg = const Color(0xFFFFF7ED);
       borderColor = const Color(0xFFFED7AA);
       iconColor = AppColors.warning;
       statusIcon = LucideIcons.mapPinOff;
       badgeTitle =
-          'Di Luar Radius SPBN (${state.currentDistanceMeters.toStringAsFixed(0)} m)';
+          'Di Luar Radius SPBN (${geofence.formattedShortDistance})';
       subtitleText =
-          'Tombol pendaftaran terkunci. Dekati dermaga SPBN (Radius ${settings.radiusMeters.toStringAsFixed(0)} m).';
+          'Tombol pendaftaran terkunci. Dekati dermaga SPBN hingga radius ≤ ${settings.radiusMeters.toStringAsFixed(0)} m.';
+    } else {
+      cardBg = const Color(0xFFF8FAFC);
+      borderColor = const Color(0xFFCBD5E1);
+      iconColor = AppColors.textSecondary;
+      statusIcon = LucideIcons.locateOff;
+      badgeTitle = 'Sinyal GPS Belum Terkunci';
+      subtitleText =
+          geofence?.message ?? 'Tekan Segarkan GPS untuk mengambil koordinat terkini.';
     }
 
     return Container(
@@ -1065,6 +1069,7 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
       ),
       padding: const EdgeInsets.all(14),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
@@ -1077,7 +1082,7 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
                     Text(
                       badgeTitle,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.bold,
                         color: iconColor,
                       ),
@@ -1094,116 +1099,104 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
                 ),
               ),
               IconButton(
-                icon: const Icon(
-                  LucideIcons.settings,
-                  size: 20.0,
-                  color: AppColors.textSecondary,
-                ),
-                tooltip: 'Pengaturan Geofence',
-                onPressed: _openSettings,
+                icon: isLoading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        LucideIcons.rotateCw,
+                        size: 19.0,
+                        color: iconColor,
+                      ),
+                tooltip: 'Segarkan Lokasi GPS',
+                onPressed: isLoading ? null : _refreshGpsLocation,
               ),
             ],
           ),
           const Divider(height: 16),
-          // Baris Simulasi Cepat Geofence (Memudahkan Pengujian Tanpa Harus ke Dermaga)
-          Row(
+          // Baris Telemetri GPS Real-Time (Jarak Haversine, Akurasi, dan Koordinat)
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text(
-                'Simulasi:',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textMuted,
-                ),
+              _buildGpsMetricChip(
+                icon: LucideIcons.navigation,
+                label: geofence?.hasPosition == true
+                    ? 'Jarak: ${geofence!.formattedShortDistance}'
+                    : 'Jarak: -',
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Wrap(
-                  spacing: 6,
-                  children: [
-                    InkWell(
-                      onTap: () => ref
-                          .read(siAntriProvider.notifier)
-                          .setGeofenceStatus(isInside: true, distance: 35.0),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isInside && !isMock
-                              ? AppColors.successContainer
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: const Text(
-                          'Di SPBN (35m)',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () => ref
-                          .read(siAntriProvider.notifier)
-                          .setGeofenceStatus(isInside: false, distance: 380.0),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: !isInside && !isMock
-                              ? const Color(0xFFFED7AA)
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: const Text(
-                          'Di Rumah (380m)',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () => ref
-                          .read(siAntriProvider.notifier)
-                          .setGeofenceStatus(
-                            isInside: true,
-                            distance: 20.0,
-                            isMock: true,
-                          ),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isMock
-                              ? const Color(0xFFFECACA)
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: const Text(
-                          'Fake GPS',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              _buildGpsMetricChip(
+                icon: LucideIcons.crosshair,
+                label: geofence?.accuracy != null
+                    ? 'Akurasi: ±${geofence!.accuracy!.toStringAsFixed(0)} m'
+                    : 'Akurasi: -',
               ),
+              _buildGpsMetricChip(
+                icon: LucideIcons.radar,
+                label: 'Radius: ${settings.radiusMeters.toStringAsFixed(0)} m',
+              ),
+              if (pos != null)
+                _buildGpsMetricChip(
+                  icon: LucideIcons.mapPin,
+                  label:
+                      '${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)}',
+                ),
+              if (actionLabel != null && actionCallback != null)
+                InkWell(
+                  onTap: actionCallback,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: iconColor,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      actionLabel,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGpsMetricChip({
+    required IconData icon,
+    required String label,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11.5, color: AppColors.textSecondary),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+            ),
           ),
         ],
       ),
@@ -1218,6 +1211,8 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
     SiAntriState state,
     SpbnSettings settings,
     bool isAllowed,
+    String? blockReason,
+    GeofenceSecurityState? liveGeofence,
   ) {
     final currentLiters =
         double.tryParse(_litersController.text) ??
@@ -1690,15 +1685,31 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
               height: 52,
               child: ElevatedButton.icon(
                 onPressed: isAllowed ? _submitRegistration : null,
-                icon: const Icon(LucideIcons.scanQrCode, size: 22),
+                icon: Icon(
+                  isAllowed
+                      ? LucideIcons.scanQrCode
+                      : (liveGeofence?.status ==
+                              GeofenceValidationStatus.mockGpsDetected
+                          ? LucideIcons.triangleAlert
+                          : LucideIcons.lock),
+                  size: 22,
+                ),
                 label: Text(
                   isAllowed
                       ? 'Daftar & Dapatkan Tiket QR'
-                      : 'Tombol Terkunci (Di Luar Radius SPBN)',
+                      : (liveGeofence?.status ==
+                              GeofenceValidationStatus.mockGpsDetected
+                          ? 'Diblokir — Fake GPS Terdeteksi'
+                          : (liveGeofence?.status ==
+                                  GeofenceValidationStatus.outsideGeofence
+                              ? 'Terkunci (Di Luar Radius ${liveGeofence!.formattedShortDistance})'
+                              : 'Tombol Terkunci (Validasi GPS)')),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
-                    fontSize: 14.5,
-                    letterSpacing: 0.3,
+                    fontSize: 14,
+                    letterSpacing: 0.2,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -1707,7 +1718,7 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
                   ), // Maritime Emerald Teal
                   foregroundColor: Colors.white,
                   disabledBackgroundColor: Colors.grey.shade300,
-                  disabledForegroundColor: Colors.grey.shade600,
+                  disabledForegroundColor: Colors.grey.shade700,
                   elevation: isAllowed ? 3 : 0,
                   shadowColor: const Color(0xFF0D9488).withValues(alpha: 0.35),
                   shape: RoundedRectangleBorder(
@@ -1717,10 +1728,11 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
               ),
             ),
 
-            // Penjelasan tombol saat terkunci
-            if (!isAllowed) ...[
+            // Penjelasan tombol saat terkunci berdasarkan pembacaan GPS asli
+            if (!isAllowed && blockReason != null) ...[
               const SizedBox(height: 8),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(
                     LucideIcons.info,
@@ -1730,9 +1742,7 @@ class _SiAntriSolarScreenState extends ConsumerState<SiAntriSolarScreen> {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      settings.isGeofenceEnabled
-                          ? 'Untuk membuka tombol ini saat di rumah, buka Pengaturan lalu matikan saklar Geofencing (Mode Bebas Uji).'
-                          : 'Stok solar SPBN habis atau data tidak valid.',
+                      blockReason,
                       style: const TextStyle(
                         fontSize: 11,
                         color: AppColors.danger,

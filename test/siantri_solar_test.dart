@@ -144,9 +144,9 @@ void main() {
       container.dispose();
     });
 
-    test('Default SpbnSettings has isGeofenceEnabled == false', () {
+    test('Default SpbnSettings has isGeofenceEnabled == true', () {
       final settings = container.read(settingsProvider);
-      expect(settings.isGeofenceEnabled, isFalse);
+      expect(settings.isGeofenceEnabled, isTrue);
       expect(settings.latitude, equals(-7.239400));
       expect(settings.longitude, equals(113.535600));
       expect(settings.radiusMeters, equals(100.0));
@@ -178,9 +178,9 @@ void main() {
       expect(state.spbnName, equals('SPBN Camplong Sampang'));
     });
 
-    test('resetToDefault restores default coordinates and disables geofence', () async {
+    test('resetToDefault restores default coordinates and enables geofence', () async {
       final notifier = container.read(settingsProvider.notifier);
-      await notifier.setGeofenceEnabled(true);
+      await notifier.setGeofenceEnabled(false);
       await notifier.updateSettings(
         latitude: -7.999999,
         longitude: 113.999999,
@@ -190,7 +190,7 @@ void main() {
 
       await notifier.resetToDefault();
       final state = container.read(settingsProvider);
-      expect(state.isGeofenceEnabled, isFalse);
+      expect(state.isGeofenceEnabled, isTrue);
       expect(state.latitude, equals(-7.239400));
       expect(state.longitude, equals(113.535600));
       expect(state.radiusMeters, equals(100.0));

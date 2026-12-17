@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/security/location_security_service.dart';
 import '../providers/settings_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -16,6 +17,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late TextEditingController _latController;
   late TextEditingController _lngController;
   late TextEditingController _radiusController;
+  bool _isFetchingMyLocation = false;
 
   @override
   void initState() {
@@ -85,11 +87,64 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Pengaturan telah di-reset ke default SPBN Madura (Geofencing Nonaktif)'),
+        content: Text('Pengaturan telah di-reset ke default SPBN Madura (Geofencing Aktif)'),
         backgroundColor: AppColors.info,
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  Future<void> _useCurrentGpsLocation() async {
+    setState(() => _isFetchingMyLocation = true);
+    try {
+      final pos =
+          await ref.read(locationSecurityServiceProvider).getRawCurrentPosition();
+      if (!mounted) return;
+
+      if (pos == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Gagal membaca GPS perangkat. Pastikan layanan lokasi (GPS) aktif dan izin lokasi disetujui.',
+            ),
+            backgroundColor: AppColors.danger,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      final radius = double.tryParse(_radiusController.text.trim()) ?? 100.0;
+      setState(() {
+        _latController.text = pos.latitude.toStringAsFixed(6);
+        _lngController.text = pos.longitude.toStringAsFixed(6);
+      });
+
+      await ref.read(settingsProvider.notifier).updateSettings(
+            latitude: pos.latitude,
+            longitude: pos.longitude,
+            radiusMeters: radius > 0 ? radius : 100.0,
+            spbnName: _nameController.text.trim().isNotEmpty
+                ? _nameController.text.trim()
+                : null,
+          );
+      await ref.read(geofenceSecurityNotifierProvider.notifier).refreshLocation();
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Titik pusat geofence disetel ke lokasi GPS Anda (${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)}, akurasi ±${pos.accuracy.toStringAsFixed(0)} m).',
+          ),
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isFetchingMyLocation = false);
+      }
+    }
   }
 
   void _applyPreset({
@@ -109,6 +164,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
+    final geofenceAsync = ref.watch(geofenceSecurityNotifierProvider);
+    final liveGps = geofenceAsync.value;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -241,7 +298,94 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
 
-            const SizedBox(height: 20),
+                      const SizedBox(height: 20),
+
+            // ==========================================
+            // 1B. MONITOR PEMBACAAN SENSOR GPS LANGSUNG
+            // ==========================================
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.satellite_alt_rounded,
+                        color: AppColors.primary,
+                        size: 19,
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Pembacaan GPS Perangkat Saat Ini',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Segarkan GPS',
+                        onPressed: geofenceAsync.isLoading
+                            ? null
+                            : () => ref
+                                .read(geofenceSecurityNotifierProvider.notifier)
+                                .refreshLocation(),
+                        icon: geofenceAsync.isLoading
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(
+                                Icons.refresh_rounded,
+                                size: 20,
+                                color: AppColors.primary,
+                              ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  if (liveGps != null && liveGps.hasPosition) ...[
+                    Text(
+                      'Jarak ke Titik Pusat: ${liveGps.formattedDistance}  •  Akurasi: ±${(liveGps.accuracy ?? 0).toStringAsFixed(1)} m',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Koordinat HP: ${liveGps.position!.latitude.toStringAsFixed(6)}, ${liveGps.position!.longitude.toStringAsFixed(6)}  •  Fake GPS: ${liveGps.isMocked ? "TERDETEKSI" : "Tidak"}',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: liveGps.isMocked
+                            ? AppColors.danger
+                            : AppColors.textSecondary,
+                      ),
+                    ),
+                  ] else
+                    Text(
+                      liveGps?.message ??
+                          'Menunggu kunci sinyal GPS perangkat...',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 16),
 
             // ==========================================
             // 2. FORM INPUT KOORDINAT & RADIUS DINAMIS
@@ -407,6 +551,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                       const SizedBox(height: 20),
 
+                      // Tombol Set ke Lokasi GPS Saya Sekarang (Khusus Uji Lapangan / Kampus)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 44,
+                        child: OutlinedButton.icon(
+                          onPressed: _isFetchingMyLocation
+                              ? null
+                              : _useCurrentGpsLocation,
+                          icon: _isFetchingMyLocation
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.my_location_rounded, size: 18),
+                          label: Text(
+                            _isFetchingMyLocation
+                                ? 'Mengambil Koordinat GPS...'
+                                : 'Gunakan Lokasi GPS Saya Sebagai Titik Pusat',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            side: const BorderSide(color: AppColors.primary),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
                       // Tombol Simpan
                       SizedBox(
                         width: double.infinity,
@@ -460,9 +639,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   SizedBox(height: 8),
                   Text(
-                    '1. Biarkan saklar dalam posisi OFF (Mati) saat mendemokan aplikasi di dalam ruangan / rumah agar tombol pendaftaran langsung aktif.\n'
-                    '2. Saat ingin mendemokan validasi geofence, geser saklar ke ON. Jika Anda di luar radius SPBN, tombol akan terkunci secara otomatis.\n'
-                    '3. Anda juga dapat mengubah nilai Latitude & Longitude SPBN di atas mengikuti koordinat lokasi Anda saat ini untuk menguji status "Di Dalam Radius".',
+                    '1. Secara default Geofencing dalam posisi ON (Aktif) sehingga nelayan wajib berada di dalam radius SPBN dan bukan Fake GPS.\n'
+                    '2. Jika ingin menguji atau mendemokan aplikasi dari jarak jauh (misalnya di kampus/ruang kelas), geser saklar ke OFF (Mode Bebas Uji) dari Mode Admin ini.\n'
+                    '3. Jika ingin menguji penguncian radius 100 m secara nyata di area kampus, tekan "Gunakan Lokasi GPS Saya Sebagai Titik Pusat" lalu aktifkan saklar ON.',
                     style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.textSecondary),
                   ),
                 ],

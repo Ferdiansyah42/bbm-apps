@@ -13,9 +13,9 @@ class SettingsNotifier extends Notifier<SpbnSettings> {
   @override
   SpbnSettings build() {
     _loadFromPrefs();
-    // Default: Geofencing OFF (Mati) agar dapat diuji coba langsung dari rumah
+    // Default: Geofencing ON (Aktif). Admin dapat mematikannya di Panel Admin saat uji jarak jauh.
     return const SpbnSettings(
-      isGeofenceEnabled: false,
+      isGeofenceEnabled: true,
       spbnName: AppConstants.defaultSpbnName,
       latitude: AppConstants.defaultSpbnLatitude,
       longitude: AppConstants.defaultSpbnLongitude,
@@ -26,7 +26,7 @@ class SettingsNotifier extends Notifier<SpbnSettings> {
   Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final isEnabled = prefs.getBool(_keyGeofenceEnabled) ?? false;
+      final isEnabled = prefs.getBool(_keyGeofenceEnabled) ?? true;
       final name = prefs.getString(_keySpbnName) ?? AppConstants.defaultSpbnName;
       final lat = prefs.getDouble(_keySpbnLatitude) ?? AppConstants.defaultSpbnLatitude;
       final lng = prefs.getDouble(_keySpbnLongitude) ?? AppConstants.defaultSpbnLongitude;
@@ -75,7 +75,7 @@ class SettingsNotifier extends Notifier<SpbnSettings> {
 
   Future<void> resetToDefault() async {
     state = const SpbnSettings(
-      isGeofenceEnabled: false,
+      isGeofenceEnabled: true,
       spbnName: AppConstants.defaultSpbnName,
       latitude: AppConstants.defaultSpbnLatitude,
       longitude: AppConstants.defaultSpbnLongitude,
@@ -83,7 +83,7 @@ class SettingsNotifier extends Notifier<SpbnSettings> {
     );
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_keyGeofenceEnabled, false);
+      await prefs.setBool(_keyGeofenceEnabled, true);
       await prefs.setDouble(_keySpbnLatitude, AppConstants.defaultSpbnLatitude);
       await prefs.setDouble(_keySpbnLongitude, AppConstants.defaultSpbnLongitude);
       await prefs.setDouble(_keySpbnRadius, AppConstants.defaultGeofenceRadiusMeters);
